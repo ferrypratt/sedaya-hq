@@ -15,7 +15,6 @@ import {
   Building2,
   FileCheck2,
   ExternalLink,
-  Sparkles,
   Layers,
 } from 'lucide-react';
 
@@ -31,75 +30,75 @@ interface ColorToken {
 
 const BRAND_COLORS: ColorToken[] = [
   {
-    name: 'Forest Emerald',
+    name: 'Fired Brick (Aksen Primer)',
+    variable: '--color-terracotta',
+    hex: '#A44224',
+    rgb: 'rgb(164, 66, 36)',
+    usage: 'Aksi primer, penanda aktif, dan aksen arsitektural bata (kontras 6.21:1 di atas putih, WCAG AA).',
+    bgClass: 'bg-terracotta',
+    textClass: 'text-paper-white',
+  },
+  {
+    name: 'Sedaya Forest (Semantik Positif)',
     variable: '--color-forest',
-    hex: '#22593D',
-    rgb: 'rgb(34, 89, 61)',
-    usage: 'Warna aksen identitas utama Sedaya Property, tombol konversi utama, badge status positif.',
+    hex: '#02693E',
+    rgb: 'rgb(2, 105, 62)',
+    usage: 'Status akad selesai, keseimbangan rekonsiliasi stok, dan verifikasi tersinkron (6.79:1 di atas putih).',
     bgClass: 'bg-forest',
     textClass: 'text-paper-white',
   },
   {
-    name: 'Forest Surface',
-    variable: '--color-forest-surface',
-    hex: '#EAF3ED',
-    rgb: 'rgb(234, 243, 237)',
-    usage: 'Latar belakang badge, container aksen hijau, status sinkronisasi aktif.',
-    bgClass: 'bg-forest-surface',
-    textClass: 'text-forest',
-  },
-  {
-    name: 'Warm Canvas',
+    name: 'Warm Canvas (Latar Halaman)',
     variable: '--color-warm-canvas',
-    hex: '#F7F5F0',
-    rgb: 'rgb(247, 245, 240)',
-    usage: 'Latar belakang seluruh halaman aplikasi (Clay aesthetic, mengurangi kelelahan mata).',
+    hex: '#F8F6F2',
+    rgb: 'rgb(248, 246, 242)',
+    usage: 'Latar belakang utama halaman bernuansa batu kapur hangat untuk kenyamanan operasional harian.',
     bgClass: 'bg-warm-canvas',
     textClass: 'text-ink-black',
   },
   {
-    name: 'Warm Cream',
+    name: 'Warm Cream (Permukaan Sekunder)',
     variable: '--color-warm-cream',
-    hex: '#EFECE6',
-    rgb: 'rgb(239, 236, 230)',
-    usage: 'Latar belakang sub-kontainer, card sekunder, track progress bar.',
+    hex: '#F2EFE9',
+    rgb: 'rgb(242, 239, 233)',
+    usage: 'Sidebar, header tabel, dan sub-kontainer pengelompokan konten.',
     bgClass: 'bg-warm-cream',
     textClass: 'text-ink-black',
   },
   {
-    name: 'Sand Border',
+    name: 'Sand Border (Garis Hairline)',
     variable: '--color-sand-border',
-    hex: '#E6E0D4',
-    rgb: 'rgb(230, 224, 212)',
-    usage: 'Garis pembatas kartu, separator tabel, dan border komponen form.',
+    hex: '#DFD9CE',
+    rgb: 'rgb(223, 217, 206)',
+    usage: 'Garis pembatas kartu, baris tabel, dan bingkai input form.',
     bgClass: 'bg-sand-border',
     textClass: 'text-ink-black',
   },
   {
-    name: 'Ink Black',
+    name: 'Ink Charcoal (Teks Utama)',
     variable: '--color-ink-black',
-    hex: '#1A1917',
-    rgb: 'rgb(26, 25, 23)',
-    usage: 'Tipografi teks judul utama, tombol dark, teks kontras tinggi.',
+    hex: '#181715',
+    rgb: 'rgb(24, 23, 21)',
+    usage: 'Judul utama, angka kunci, dan teks kontras tinggi (17.89:1 di atas putih).',
     bgClass: 'bg-ink-black',
     textClass: 'text-paper-white',
   },
   {
-    name: 'Stone Gray',
+    name: 'Stone Gray (Teks Sekunder)',
     variable: '--color-stone-gray',
-    hex: '#6E6B65',
-    rgb: 'rgb(110, 107, 101)',
-    usage: 'Teks deskripsi sekunder, metadata tanggal, label pendukung (WCAG AAA compliant).',
+    hex: '#524E48',
+    rgb: 'rgb(82, 78, 72)',
+    usage: 'Teks deskripsi, metadata tanggal, dan label pendukung (8.15:1 di atas putih).',
     bgClass: 'bg-stone-gray',
     textClass: 'text-paper-white',
   },
   {
-    name: 'Clay Terracotta',
-    variable: '--color-clay',
-    hex: '#A44224',
-    rgb: 'rgb(164, 66, 36)',
-    usage: 'Aksen tanah liat arsitektur bata, elemen visual hangat, badge prioritas.',
-    bgClass: 'bg-amber-800',
+    name: 'Ember Orange (Peringatan)',
+    variable: '--color-ember-orange',
+    hex: '#B54708',
+    rgb: 'rgb(181, 71, 8)',
+    usage: 'Peringatan unit unallocated, tugas terkendala, dan konfirmasi penghapusan (5.83:1 di atas putih).',
+    bgClass: 'bg-ember-orange',
     textClass: 'text-paper-white',
   },
 ];
@@ -217,21 +216,21 @@ export default function BrandHubPage() {
         <section className="space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-sand-border">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-forest" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-ink-black">
-                Pusat Unduh Logo Resmi Sedaya Property
+              <ShieldCheck className="w-4 h-4 text-terracotta" strokeWidth={1.5} />
+              <h2 className="text-sm font-semibold text-ink-black">
+                Pusat unduh logo resmi Sedaya Property
               </h2>
             </div>
-            <span className="text-xs text-stone-gray font-semibold">
-              Format Vektor SVG & PNG Transparan
+            <span className="text-xs text-stone-gray font-medium">
+              Format vektor SVG & PNG transparan
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Card 1: Logo Light Background */}
             <div className="card-clay p-6 flex flex-col justify-between items-center text-center space-y-5 bg-paper-white">
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider">
-                Logo Utama (Latar Terang)
+              <span className="text-xs font-medium text-stone-gray">
+                Logo utama (latar terang)
               </span>
               <div className="w-32 h-32 flex items-center justify-center p-2">
                 <SedayaLogo className="w-full h-full text-ink-black" />
@@ -243,45 +242,45 @@ export default function BrandHubPage() {
                 <button
                   type="button"
                   onClick={downloadSvgLogo}
-                  className="btn-pill-primary w-full text-xs py-2 flex items-center justify-center gap-2 bg-forest text-paper-white hover:bg-forest-emerald"
+                  className="btn-pill-terracotta w-full min-h-11"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Unduh Vektor SVG Resmi</span>
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Unduh vektor SVG resmi</span>
                 </button>
               </div>
             </div>
 
             {/* Card 2: Logo Dark Contrast */}
             <div className="card-clay p-6 flex flex-col justify-between items-center text-center space-y-5 bg-ink-black text-paper-white border-ink-black">
-              <span className="text-[11px] font-bold text-ash-gray uppercase tracking-wider">
-                Logo Monokrom (Latar Gelap)
+              <span className="text-xs font-medium text-sand-border">
+                Logo monokrom (latar gelap)
               </span>
               <div className="w-32 h-32 flex items-center justify-center p-2">
                 <SedayaLogo className="w-full h-full text-paper-white" />
               </div>
               <div className="w-full space-y-2">
-                <p className="text-xs text-ash-gray">
+                <p className="text-xs text-sand-border">
                   Digunakan untuk poster malam, konten reels kontras gelap, dan billboard LED outdoor.
                 </p>
                 <button
                   type="button"
                   onClick={downloadSvgLogo}
-                  className="btn-pill-ghost w-full text-xs py-2 flex items-center justify-center gap-2 border-stone-gray text-paper-white hover:bg-paper-white/10"
+                  className="w-full min-h-11 rounded-lg text-xs font-medium flex items-center justify-center gap-2 border border-stone-gray text-paper-white hover:bg-paper-white/10 transition-colors"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Unduh Versi Latar Gelap</span>
+                  <Download className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Unduh versi latar gelap</span>
                 </button>
               </div>
             </div>
 
             {/* Card 3: Watermark Overlay for Video Editors */}
             <div className="card-clay p-6 flex flex-col justify-between items-center text-center space-y-5 bg-warm-cream">
-              <span className="text-[11px] font-bold text-forest uppercase tracking-wider">
-                Watermark Pojok Video Reels / TikTok
+              <span className="text-xs font-medium text-terracotta">
+                Watermark pojok video Reels / TikTok
               </span>
-              <div className="w-32 h-32 flex items-center justify-center p-4 rounded-2xl bg-paper-white/70 border border-sand-border shadow-xs">
+              <div className="w-32 h-32 flex items-center justify-center p-4 rounded-xl bg-paper-white border border-sand-border">
                 <div className="opacity-75">
-                  <SedayaLogo className="w-20 h-20 text-forest" />
+                  <SedayaLogo className="w-20 h-20 text-ink-black" />
                 </div>
               </div>
               <div className="w-full space-y-2">
@@ -291,17 +290,17 @@ export default function BrandHubPage() {
                 <button
                   type="button"
                   onClick={() => handleCopy('watermark_specs', 'Posisi: Pojok Kanan Atas, Ukuran: 80x80px, Opacity: 75%')}
-                  className="btn-pill-ghost w-full text-xs py-2 flex items-center justify-center gap-2 border-sand-border text-ink-black hover:bg-paper-white"
+                  className="btn-pill-ghost w-full min-h-11"
                 >
                   {copiedKey === 'watermark_specs' ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-forest" />
-                      <span>Panduan Disalin!</span>
+                      <Check className="w-4 h-4 text-forest" strokeWidth={1.5} />
+                      <span>Panduan disalin</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-stone-gray" />
-                      <span>Salin Standar Editor</span>
+                      <Copy className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+                      <span>Salin standar editor</span>
                     </>
                   )}
                 </button>
@@ -460,7 +459,7 @@ export default function BrandHubPage() {
                     {copiedKey === `usp_${proj.slug}` ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-forest" />
-                        <span>Tersalin!</span>
+                        <span>Tersalin</span>
                       </>
                     ) : (
                       <>

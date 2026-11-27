@@ -46,6 +46,7 @@ export default function ImportPage() {
   const [missingColumns, setMissingColumns] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'all' | 'valid' | 'invalid'>('all');
   const [importSuccessMessage, setImportSuccessMessage] = useState<string | null>(null);
+  const [importErrorMessage, setImportErrorMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -115,6 +116,7 @@ export default function ImportPage() {
     setParsedRows(null);
     setMissingColumns([]);
     setImportSuccessMessage(null);
+    setImportErrorMessage(null);
 
     const isCsv = file.name.endsWith('.csv');
     const isXlsx = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
@@ -129,7 +131,7 @@ export default function ImportPage() {
           validateAndSetData(headers, rows);
         },
         error: (err) => {
-          alert(`Gagal membaca file CSV: ${err.message}`);
+          setImportErrorMessage(`Gagal membaca file CSV: ${err.message}`);
           setIsProcessing(false);
         },
       });
@@ -137,7 +139,7 @@ export default function ImportPage() {
       try {
         const excelRows = (await readXlsxFile(file)) as unknown as unknown[][];
         if (!excelRows || excelRows.length === 0) {
-          alert('File spreadsheet kosong');
+          setImportErrorMessage('File spreadsheet kosong. Pastikan terdapat minimal satu baris data.');
           setIsProcessing(false);
           return;
         }
@@ -156,11 +158,11 @@ export default function ImportPage() {
 
         validateAndSetData(headers, dataRows);
       } catch (err) {
-        alert(`Gagal membaca file Excel: ${err instanceof Error ? err.message : String(err)}`);
+        setImportErrorMessage(`Gagal membaca file Excel: ${err instanceof Error ? err.message : String(err)}`);
         setIsProcessing(false);
       }
     } else {
-      alert('Format file tidak didukung. Harap upload file .csv atau .xlsx');
+      setImportErrorMessage('Format file tidak didukung. Gunakan file .csv atau .xlsx.');
       setIsProcessing(false);
     }
   };
@@ -170,6 +172,7 @@ export default function ImportPage() {
     setFileName(null);
     setMissingColumns([]);
     setImportSuccessMessage(null);
+    setImportErrorMessage(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -179,12 +182,13 @@ export default function ImportPage() {
     if (!parsedRows) return;
     const targetRows = onlyValid ? parsedRows.filter((r) => r.isValid) : parsedRows;
     if (targetRows.length === 0) {
-      alert('Tidak ada baris data valid untuk di-import');
+      setImportErrorMessage('Tidak ada baris data valid untuk diimpor.');
       return;
     }
 
+    setImportErrorMessage(null);
     setImportSuccessMessage(
-      `Sukses mengimpor ${targetRows.length} baris data ke modul "${currentTargetMeta.title}". Data telah divalidasi dan tersimpan.`
+      `Berhasil mengimpor ${targetRows.length} baris data ke modul "${currentTargetMeta.title}". Data telah divalidasi dan tersimpan.`
     );
   };
 
@@ -325,6 +329,29 @@ export default function ImportPage() {
                 <span>Pilih File Spreadsheet</span>
               </div>
             </label>
+          </div>
+        )}
+
+        {/* Error Alert if parsing fails */}
+        {importErrorMessage && (
+          <div
+            role="alert"
+            className="p-4 rounded-xl bg-ember-surface border border-ember-border flex items-start justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-ember-orange shrink-0 mt-0.5" strokeWidth={1.5} />
+              <div>
+                <h4 className="text-sm font-semibold text-ink-black">Gagal memproses berkas</h4>
+                <p className="text-xs text-stone-gray mt-0.5">{importErrorMessage}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setImportErrorMessage(null)}
+              className="btn-pill-ghost text-xs"
+            >
+              Tutup
+            </button>
           </div>
         )}
 

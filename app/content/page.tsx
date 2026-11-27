@@ -24,7 +24,7 @@ import {
   Building2,
   Copy,
   Check,
-  Sparkles,
+  PenTool,
 } from 'lucide-react';
 import { MarketingStudioView } from '@/components/modules/content/marketing-studio-view';
 
@@ -198,11 +198,11 @@ export default function ContentCalendarPage() {
                 type="button"
                 onClick={() => setViewMode(viewMode === 'studio' ? 'kanban' : 'studio')}
                 className={`btn-pill-secondary flex items-center gap-1.5 ${
-                  viewMode === 'studio' ? 'bg-forest text-paper-white border-forest' : ''
+                  viewMode === 'studio' ? 'bg-terracotta text-paper-white border-terracotta' : ''
                 }`}
               >
-                <Sparkles className="w-4 h-4 text-forest" />
-                <span>Marketing Studio</span>
+                <PenTool className="w-4 h-4" strokeWidth={1.5} />
+                <span>Marketing studio</span>
               </button>
               <button
                 type="button"
@@ -315,7 +315,7 @@ export default function ContentCalendarPage() {
                   : 'text-forest hover:bg-forest-surface'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <PenTool className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Marketing Studio</span>
             </button>
           </div>

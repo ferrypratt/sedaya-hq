@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
 import { Modal } from '@/components/ui/modal';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { INITIAL_CAMPAIGNS } from '@/lib/data/seed-campaigns';
 import { INITIAL_PROJECTS } from '@/lib/data/seed-data';
-import { usePersistentState, STORAGE_KEYS, generateUUID } from '@/lib/storage/persistence';
+import { usePersistentState, STORAGE_KEYS, generateUUID, appendAuditLog } from '@/lib/storage/persistence';
 import { Campaign, CampaignCreativeAsset, ChannelPlatform } from '@/lib/types/database';
 import { getClientTodayString, formatDisplayDateIndonesian } from '@/lib/utils/date-utils';
 import { InstagramIcon, TikTokIcon } from '@/components/shared/icons';
@@ -18,7 +19,7 @@ import {
   Users,
   CheckCircle2,
   Clock,
-  Sparkles,
+  PenTool,
   Calendar,
   Layers,
   ArrowRight,
@@ -26,9 +27,11 @@ import {
   FileText,
   Building2,
   ExternalLink,
-  Flame,
+  Tag,
   Check,
   Trash2,
+  Link2,
+  Copy,
 } from 'lucide-react';
 
 export default function CampaignsPage() {
@@ -39,6 +42,15 @@ export default function CampaignsPage() {
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft' | 'completed'>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [isClearAllOpen, setIsClearAllOpen] = useState(false);
+
+  // UTM & WA Tracking Link Builder State (P1 Feature)
+  const [utmProjectSlug, setUtmProjectSlug] = useState<string>(INITIAL_PROJECTS[0].slug);
+  const [utmSource, setUtmSource] = useState<string>('instagram_reels');
+  const [utmCampaignTag, setUtmCampaignTag] = useState<string>('promo_flpp_okt');
+  const [utmCroPhone, setUtmCroPhone] = useState<string>('6281265000101');
+  const [copiedTrackingKey, setCopiedTrackingKey] = useState<string | null>(null);
 
   // Auto-purge old dummy seed campaigns if they exist in client storage
   useEffect(() => {
@@ -48,17 +60,40 @@ export default function CampaignsPage() {
   }, [campaigns, setCampaigns]);
 
   const handleDeleteCampaign = (id: string) => {
-    if (typeof window !== 'undefined' && !window.confirm('Hapus kampanye promosi ini?')) {
-      return;
-    }
-    setCampaigns((prev) => prev.filter((c) => c.id !== id));
+    setDeleteTargetId(id);
+  };
+
+  const confirmDeleteCampaign = () => {
+    if (!deleteTargetId) return;
+    const target = campaigns.find((c) => c.id === deleteTargetId);
+    setCampaigns((prev) => prev.filter((c) => c.id !== deleteTargetId));
+    appendAuditLog('Ferry Pratama', 'Kampanye Promo', 'Hapus kampanye', target?.title || deleteTargetId);
+    setDeleteTargetId(null);
   };
 
   const handleClearAll = () => {
-    if (typeof window !== 'undefined' && !window.confirm('Kosongkan semua data kampanye promosi?')) {
-      return;
-    }
+    setIsClearAllOpen(true);
+  };
+
+  const confirmClearAll = () => {
     setCampaigns([]);
+    appendAuditLog('Ferry Pratama', 'Kampanye Promo', 'Kosongkan data', 'Menghapus seluruh daftar kampanye');
+    setIsClearAllOpen(false);
+  };
+
+  const utmProjectName =
+    INITIAL_PROJECTS.find((p) => p.slug === utmProjectSlug)?.name || 'Grand Sevilla';
+  const generatedKatalogUrl = `https://sedaya-hq.vercel.app/katalog?utm_source=${encodeURIComponent(utmSource)}&utm_medium=social&utm_campaign=${encodeURIComponent(utmCampaignTag)}&project=${encodeURIComponent(utmProjectSlug)}`;
+  const generatedWaTrackingUrl = `https://wa.me/${utmCroPhone.replace(/\D/g, '')}?text=${encodeURIComponent(
+    `Halo Tim Sedaya Property, saya tertarik promo ${utmProjectName} (Kode: ${utmCampaignTag} / ${utmSource}). Mohon info sisa unit dan simulasi KPR.`
+  )}`;
+
+  const copyTrackingText = (key: string, text: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedTrackingKey(key);
+      setTimeout(() => setCopiedTrackingKey(null), 2000);
+    }
   };
 
   // New Campaign Form State
@@ -207,10 +242,10 @@ export default function CampaignsPage() {
               )}
               <Link
                 href="/content/studio"
-                className="btn-pill-secondary flex items-center gap-1.5 text-xs py-2 px-3.5"
+                className="btn-pill-secondary flex items-center gap-1.5 text-xs"
               >
-                <Sparkles className="w-3.5 h-3.5 text-forest" />
-                <span>Buka Marketing Studio</span>
+                <PenTool className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+                <span>Marketing studio</span>
               </Link>
               <button
                 type="button"
@@ -465,7 +500,7 @@ export default function CampaignsPage() {
                       href="/content/studio"
                       className="text-[11px] font-bold text-forest hover:underline flex items-center gap-1"
                     >
-                      <Sparkles className="w-3 h-3" />
+                      <PenTool className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>Buat Materi di Studio</span>
                     </Link>
                   </div>
@@ -516,16 +551,144 @@ export default function CampaignsPage() {
           })}
         </div>
 
+        {/* WA Tracking Link & UTM Builder (P1 Feature) */}
+        <section className="card-clay space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-sand-border">
+            <div className="flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+              <div>
+                <h2 className="text-sm font-semibold text-ink-black">
+                  Pembuat tautan WA tracking & UTM kampanye
+                </h2>
+                <p className="text-xs text-stone-gray">
+                  Lacak sumber prospek dari bio Instagram, iklan Meta/TikTok, maupun QR baliho lapangan.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label htmlFor="utm-project" className="block text-xs font-medium text-stone-gray mb-1">
+                Proyek target
+              </label>
+              <select
+                id="utm-project"
+                value={utmProjectSlug}
+                onChange={(e) => setUtmProjectSlug(e.target.value)}
+                className="input-clay text-xs"
+              >
+                {INITIAL_PROJECTS.map((p) => (
+                  <option key={p.id} value={p.slug}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="utm-source" className="block text-xs font-medium text-stone-gray mb-1">
+                Kanal sumber
+              </label>
+              <select
+                id="utm-source"
+                value={utmSource}
+                onChange={(e) => setUtmSource(e.target.value)}
+                className="input-clay text-xs"
+              >
+                <option value="instagram_reels">Instagram Reels / Bio</option>
+                <option value="tiktok_video">TikTok Video</option>
+                <option value="meta_ads">Meta Ads (FB/IG)</option>
+                <option value="baliho_qr">QR Baliho / Spanduk</option>
+                <option value="pameran_booth">Pameran / Booth</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="utm-tag" className="block text-xs font-medium text-stone-gray mb-1">
+                Kode kampanye
+              </label>
+              <input
+                id="utm-tag"
+                type="text"
+                value={utmCampaignTag}
+                onChange={(e) => setUtmCampaignTag(e.target.value)}
+                className="input-clay text-xs metric-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="utm-phone" className="block text-xs font-medium text-stone-gray mb-1">
+                No. WhatsApp CRO (628...)
+              </label>
+              <input
+                id="utm-phone"
+                type="text"
+                value={utmCroPhone}
+                onChange={(e) => setUtmCroPhone(e.target.value)}
+                className="input-clay text-xs metric-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+            <div className="p-3 rounded-lg bg-warm-cream border border-sand-border space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-ink-black">Tautan WhatsApp ber-kode sumber</span>
+                <button
+                  type="button"
+                  onClick={() => copyTrackingText('wa', generatedWaTrackingUrl)}
+                  className="btn-pill-ghost min-h-8 px-2.5 text-xs"
+                >
+                  {copiedTrackingKey === 'wa' ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-forest" strokeWidth={1.5} />
+                      <span>Disalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-stone-gray" strokeWidth={1.5} />
+                      <span>Salin link WA</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="metric-mono text-xs text-stone-gray break-all">{generatedWaTrackingUrl}</p>
+            </div>
+
+            <div className="p-3 rounded-lg bg-warm-cream border border-sand-border space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-ink-black">Tautan E-Katalog dengan UTM</span>
+                <button
+                  type="button"
+                  onClick={() => copyTrackingText('utm', generatedKatalogUrl)}
+                  className="btn-pill-ghost min-h-8 px-2.5 text-xs"
+                >
+                  {copiedTrackingKey === 'utm' ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-forest" strokeWidth={1.5} />
+                      <span>Disalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-stone-gray" strokeWidth={1.5} />
+                      <span>Salin link UTM</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="metric-mono text-xs text-stone-gray break-all">{generatedKatalogUrl}</p>
+            </div>
+          </div>
+        </section>
+
         {/* Modal: Tambah Kampanye Baru */}
         <Modal
           open={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          title="Rencanakan Kampanye Promosi Baru"
+          title="Rencanakan kampanye promosi baru"
         >
           <form onSubmit={handleCreateCampaign} className="space-y-4 text-xs">
             <div>
-              <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                Nama Kampanye Promo
+              <label className="text-stone-gray font-medium block mb-1">
+                Nama kampanye promo
               </label>
               <input
                 type="text"
@@ -533,60 +696,60 @@ export default function CampaignsPage() {
                 placeholder="Contoh: Gebyar Akhir Tahun Tanpa DP"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-3 py-2 focus:outline-none focus:border-forest"
+                className="input-clay text-xs"
               />
             </div>
 
             <div>
-              <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                Tagline / Hook Promosi
+              <label className="text-stone-gray font-medium block mb-1">
+                Tagline / hook promosi
               </label>
               <input
                 type="text"
                 required
-                placeholder="Contoh: Miliki Rumah Subsidi Dekat Bandara Kualanamu, Bebas Biaya Akad"
+                placeholder="Contoh: Rumah subsidi dekat Bandara Kualanamu, bebas biaya akad"
                 value={formData.tagline}
                 onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
-                className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-3 py-2 focus:outline-none focus:border-forest"
+                className="input-clay text-xs"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                  Tanggal Mulai
+                <label className="text-stone-gray font-medium block mb-1">
+                  Tanggal mulai
                 </label>
                 <input
                   type="date"
                   required
                   value={formData.period_start}
                   onChange={(e) => setFormData({ ...formData, period_start: e.target.value })}
-                  className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-3 py-2 focus:outline-none focus:border-forest"
+                  className="input-clay text-xs"
                 />
               </div>
               <div>
-                <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                  Tanggal Berakhir
+                <label className="text-stone-gray font-medium block mb-1">
+                  Tanggal berakhir
                 </label>
                 <input
                   type="date"
                   required
                   value={formData.period_end}
                   onChange={(e) => setFormData({ ...formData, period_end: e.target.value })}
-                  className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-3 py-2 focus:outline-none focus:border-forest"
+                  className="input-clay text-xs"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                  Target Proyek
+                <label className="text-stone-gray font-medium block mb-1">
+                  Target proyek
                 </label>
                 <select
                   value={formData.project_id}
                   onChange={(e) => setFormData({ ...formData, project_id: e.target.value })}
-                  className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-2.5 py-2 focus:outline-none focus:border-forest"
+                  className="input-clay text-xs"
                 >
                   {INITIAL_PROJECTS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -597,8 +760,8 @@ export default function CampaignsPage() {
               </div>
 
               <div>
-                <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                  Alokasi Anggaran (Rp)
+                <label className="text-stone-gray font-medium block mb-1">
+                  Alokasi anggaran (Rp)
                 </label>
                 <input
                   type="number"
@@ -606,13 +769,13 @@ export default function CampaignsPage() {
                   required
                   value={formData.budget_idr}
                   onChange={(e) => setFormData({ ...formData, budget_idr: Number(e.target.value) })}
-                  className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-3 py-2 focus:outline-none focus:border-forest"
+                  className="input-clay text-xs"
                 />
               </div>
 
               <div>
-                <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                  Target Booking
+                <label className="text-stone-gray font-medium block mb-1">
+                  Target booking
                 </label>
                 <input
                   type="number"
@@ -621,22 +784,22 @@ export default function CampaignsPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, target_bookings: Number(e.target.value) })
                   }
-                  className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-3 py-2 focus:outline-none focus:border-forest"
+                  className="input-clay text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-stone-gray font-bold uppercase tracking-wider block mb-1">
-                Pesan Utama / Offer Promosi
+              <label className="text-stone-gray font-medium block mb-1">
+                Pesan utama / penawaran promosi
               </label>
               <textarea
                 rows={3}
                 required
-                placeholder="Rincian promo: DP nol, free BPHTB, subsidi biaya notaris, atau hadiah elektronik..."
+                placeholder="Rincian promo: DP nol, free BPHTB, subsidi biaya notaris"
                 value={formData.key_message}
                 onChange={(e) => setFormData({ ...formData, key_message: e.target.value })}
-                className="w-full text-xs font-semibold bg-warm-canvas border border-sand-border rounded-xl px-3 py-2 focus:outline-none focus:border-forest font-sans"
+                className="input-clay text-xs min-h-[84px]"
               />
             </div>
 
@@ -644,19 +807,37 @@ export default function CampaignsPage() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="btn-pill-ghost text-xs py-2 px-4"
+                className="btn-pill-ghost"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="btn-pill-primary text-xs py-2 px-5 bg-forest text-paper-white hover:bg-forest-emerald"
+                className="btn-pill-terracotta"
               >
-                Simpan & Aktifkan Kampanye
+                Simpan & aktifkan kampanye
               </button>
             </div>
           </form>
         </Modal>
+
+        <ConfirmDialog
+          open={deleteTargetId !== null}
+          onClose={() => setDeleteTargetId(null)}
+          onConfirm={confirmDeleteCampaign}
+          title="Hapus kampanye promosi"
+          description="Kampanye yang dipilih beserta daftar checklist aset kreatifnya akan dihapus dari daftar aktif."
+          confirmLabel="Hapus kampanye"
+        />
+
+        <ConfirmDialog
+          open={isClearAllOpen}
+          onClose={() => setIsClearAllOpen(false)}
+          onConfirm={confirmClearAll}
+          title="Kosongkan semua kampanye"
+          description="Seluruh data kampanye promosi akan dihapus permanen. Anda dapat menginput ulang secara manual kapan saja."
+          confirmLabel="Kosongkan semua"
+        />
       </div>
     </AppShell>
   );

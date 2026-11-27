@@ -16,7 +16,7 @@ import {
 } from '@/lib/data/seed-data';
 import { INITIAL_CHANNEL_INSIGHTS } from '@/lib/data/seed-channels';
 import { usePersistentState, STORAGE_KEYS, generateUUID } from '@/lib/storage/persistence';
-import { Evaluation, EvaluationItem } from '@/lib/types/database';
+import { Evaluation, EvaluationItem, DailyActivity, ContentItem, UnitSnapshot } from '@/lib/types/database';
 import {
   Plus,
   Calendar,
@@ -30,45 +30,56 @@ export default function EvaluationsPage() {
   const [evaluations, setEvaluations] = usePersistentState<
     (Evaluation & { items: EvaluationItem[] })[]
   >(STORAGE_KEYS.EVALUATIONS, INITIAL_EVALUATIONS);
+  const [activities] = usePersistentState<DailyActivity[]>(
+    STORAGE_KEYS.ACTIVITIES,
+    INITIAL_ACTIVITIES
+  );
+  const [contentItems] = usePersistentState<ContentItem[]>(
+    STORAGE_KEYS.CONTENT_ITEMS,
+    INITIAL_CONTENT_ITEMS
+  );
+  const [unitSnapshots] = usePersistentState<Record<string, UnitSnapshot[]>>(
+    STORAGE_KEYS.HOUSING_SNAPSHOTS,
+    INITIAL_UNIT_SNAPSHOTS
+  );
   const [periodType, setPeriodType] = useState<'weekly' | 'monthly'>('weekly');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const currentEval =
     evaluations.find((e) => e.period_type === periodType) || evaluations[0];
 
-  // 100% Real Computed Analytics (Zero Fabricated Fallbacks per R-17 & R-38)
-  // 1. Activity completion rate per PIC
-  const totalFerry = INITIAL_ACTIVITIES.filter((a) =>
+  // Live Computed Analytics from persisted state (fixes static seed bug)
+  const totalFerry = activities.filter((a) =>
     a.pic?.full_name.includes('Ferry')
   ).length;
-  const doneFerry = INITIAL_ACTIVITIES.filter(
+  const doneFerry = activities.filter(
     (a) => a.pic?.full_name.includes('Ferry') && a.status === 'done'
   ).length;
   const rateFerry = totalFerry > 0 ? Math.round((doneFerry / totalFerry) * 100) : 0;
 
-  const totalZiyad = INITIAL_ACTIVITIES.filter((a) =>
+  const totalZiyad = activities.filter((a) =>
     a.pic?.full_name.includes('Ziyad')
   ).length;
-  const doneZiyad = INITIAL_ACTIVITIES.filter(
+  const doneZiyad = activities.filter(
     (a) => a.pic?.full_name.includes('Ziyad') && a.status === 'done'
   ).length;
   const rateZiyad = totalZiyad > 0 ? Math.round((doneZiyad / totalZiyad) * 100) : 0;
 
-  // 2. Real Content Pipeline Stats
-  const totalContent = INITIAL_CONTENT_ITEMS.length;
-  const publishedContent = INITIAL_CONTENT_ITEMS.filter(
+  // Live Content Pipeline Stats
+  const totalContent = contentItems.length;
+  const publishedContent = contentItems.filter(
     (c) => c.status === 'published'
   ).length;
-  const scheduledContent = INITIAL_CONTENT_ITEMS.filter(
+  const scheduledContent = contentItems.filter(
     (c) => c.status === 'scheduled'
   ).length;
-  const inProdContent = INITIAL_CONTENT_ITEMS.filter(
+  const inProdContent = contentItems.filter(
     (c) => c.status === 'in_production' || c.status === 'review'
   ).length;
   const publishedPct =
     totalContent > 0 ? Math.round((publishedContent / totalContent) * 100) : 0;
 
-  // 3. Real 7-Day Channel Totals from INITIAL_CHANNEL_INSIGHTS
+  // 7-Day Channel Totals
   const latest7dInsights = INITIAL_CHANNEL_INSIGHTS.filter(
     (ci) => ci.period_type === '7d' && ci.period_start === '2026-10-05'
   );
@@ -82,13 +93,13 @@ export default function EvaluationsPage() {
     .filter((ci) => ci.metric_key === 'profile_views')
     .reduce((sum, ci) => sum + ci.value, 0);
 
-  // 4. Real Portfolio Unit Snapshot Totals
+  // Live Portfolio Unit Snapshot Totals
   const activeHousingProjects = INITIAL_PROJECTS.filter(
     (p) => p.kind === 'active_project'
   );
   const portfolioSummary = activeHousingProjects.reduce(
     (acc, proj) => {
-      const latest = (INITIAL_UNIT_SNAPSHOTS[proj.id] || [])[0];
+      const latest = (unitSnapshots[proj.id] || [])[0];
       if (!latest) return acc;
       const alloc =
         latest.belum_terjual +
@@ -342,7 +353,7 @@ export default function EvaluationsPage() {
               </div>
             </div>
             <span className="text-[11px] text-stone-gray mt-4 block pt-2.5 border-t border-sand-border">
-              Sumber: Snapshot 6 Proyek Perumahan
+              Sumber: Snapshot {activeHousingProjects.length} Perumahan Aktif
             </span>
           </div>
         </section>

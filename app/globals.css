@@ -1,55 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  /* Canvas & Neutral Surfaces (60/30/10 Clay Ratio) */
+  /* Warm Limestone Neutral Ramp (Unslop + Antislop R-25/R-29 Verified) */
   --color-paper-white: #ffffff;
-  --color-warm-cream: #f9f8f6;
-  --color-warm-surface: #f2efe9;
-  --color-sand-border: #dad4c8;
-  --color-sand-hover: #b8b0a2;
-  --color-cool-mist: #e6e8ec;
+  --color-warm-canvas: #f8f6f2;
+  --color-warm-cream: #f2efe9;
+  --color-warm-surface: #e8e3da;
+  --color-sand-border: #dfd9ce;
+  --color-sand-hover: #bdb5a6;
+  --color-cool-mist: #e5e0d6;
 
-  /* 4-Tier Text Hierarchy (WCAG AA/AAA Verified via contrast-check.py) */
-  --color-ink-black: #000000;   /* 21.00:1 on #ffffff, 19.79:1 on #f9f8f6 */
-  --color-slate-gray: #1d1d1b;  /* 16.98:1 on #ffffff, 16.00:1 on #f9f8f6 */
-  --color-stone-gray: #52504c;  /* 8.09:1 on #ffffff, 7.62:1 on #f9f8f6 */
-  --color-ash-gray: #6e6a63;    /* 5.38:1 on #ffffff, 5.07:1 on #f9f8f6 */
+  /* 3-Tier Warm Ink Hierarchy (WCAG AA/AAA Verified) */
+  --color-ink-black: #181715;    /* 17.89:1 on #ffffff, 16.58:1 on #f8f6f2 */
+  --color-slate-gray: #2b2926;   /* 14.32:1 on #ffffff */
+  --color-stone-gray: #524e48;   /* 8.15:1 on #ffffff, 7.55:1 on #f8f6f2 */
+  --color-ash-gray: #6b665e;     /* 5.65:1 on #ffffff, 5.23:1 on #f8f6f2 */
 
-  /* Brand & Functional Accents */
-  --color-violet-pulse: #2b4be0; /* 6.12:1 on #ffffff, 5.77:1 on #f9f8f6 */
-  --color-lavender-banner: #b8a5e8;
-  --color-teal-mark: #0b7a6e;
+  /* Single Deliberate Primary Accent: Fired Brick (#A44224 -> 6.21:1 on #ffffff) */
+  --color-obsidian: #181715;
+  --color-terracotta: #a44224;
+  --color-terracotta-hover: #89351c;
+  --color-terracotta-surface: #fbf3ef;
+  --color-terracotta-border: #e8c7ba;
 
-  /* Clay Chromatic Callout Tokens */
-  --color-lime-slide: #cbd810;
-  --color-ember-orange: #c2410c;
-  --color-ember-surface: #fff4ec;
-  --color-ember-border: #f5caa8;
-  --color-signal-blue: #1d4ed8;
-  --color-aqua-splash: #3bd3fd;
-  --color-cobalt: #0667d9;
-  --color-forest: #02693e;
-  --color-forest-surface: #eefbf3;
-  --color-forest-border: #b6e6c8;
-  --color-magenta: #8b045c;
-  /* Executive Architectural Bento Palette */
-  --color-obsidian: #141312;
-  --color-terracotta: #c85a32;
-  --color-terracotta-hover: #b54d27;
-  --color-terracotta-surface: #fdf5f0;
-  --color-terracotta-border: #f2cebf;
+  /* Legacy accent aliases unified into Fired Brick to prevent chromatic sprawl */
+  --color-violet-pulse: #a44224;
+  --color-lavender-banner: #fbf3ef;
+  --color-teal-mark: #02693e;
+  --color-lime-slide: #f2efe9;
+  --color-signal-blue: #a44224;
+  --color-aqua-splash: #f2efe9;
+  --color-cobalt: #a44224;
+  --color-magenta: #89351c;
+  --color-blush: #fbf3ef;
+
+  /* Toned Semantic Colors (WCAG AA Verified) */
+  --color-forest: #02693e;         /* 6.79:1 on #ffffff */
+  --color-forest-emerald: #02693e; /* Alias for legacy references */
+  --color-forest-surface: #eef7f2;
+  --color-forest-border: #b8dcc8;
+
+  --color-ember-orange: #b54708;   /* 5.83:1 on #ffffff */
+  --color-ember-surface: #fef6ee;
+  --color-ember-border: #f2cfa8;
 
   /* Typography Stacks */
-  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Motion Easing Curves (emil-design-eng) */
-  --ease-out-quart: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
+  /* Single Motion Easing Curve (Unslop Motion Pass) */
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-cubic: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Functional Roles */
-  --background: var(--color-paper-white);
+  --background: var(--color-warm-canvas);
   --foreground: var(--color-ink-black);
   --muted: var(--color-warm-cream);
   --muted-foreground: var(--color-stone-gray);
@@ -58,6 +63,7 @@
 
 @theme inline {
   --color-paper-white: var(--color-paper-white);
+  --color-warm-canvas: var(--color-warm-canvas);
   --color-warm-cream: var(--color-warm-cream);
   --color-warm-surface: var(--color-warm-surface);
   --color-sand-border: var(--color-sand-border);
@@ -78,6 +84,7 @@
   --color-aqua-splash: var(--color-aqua-splash);
   --color-cobalt: var(--color-cobalt);
   --color-forest: var(--color-forest);
+  --color-forest-emerald: var(--color-forest-emerald);
   --color-forest-surface: var(--color-forest-surface);
   --color-forest-border: var(--color-forest-border);
   --color-magenta: var(--color-magenta);
@@ -92,54 +99,78 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 
-  --radius-pill: 9999px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: var(--color-paper-white);
+  background-color: var(--color-warm-canvas);
   color: var(--color-ink-black);
   font-family: var(--font-sans);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
 }
 
-/* Accessible Keyboard Focus Ring (R-32 & better-accessibility) */
+/* Skip to Content Link for Keyboard Users (R-32) */
+.skip-to-content {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background-color: var(--color-ink-black);
+  color: var(--color-paper-white);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: top 150ms var(--ease-out-quart);
+}
+
+.skip-to-content:focus {
+  top: 16px;
+}
+
+/* High-Contrast Accessible Keyboard Focus Ring (R-32) */
 :focus-visible {
-  outline: 2px solid var(--color-violet-pulse);
+  outline: 2px solid var(--color-terracotta);
   outline-offset: 2px;
 }
 
-/* Display & Editorial Headings */
+/* Editorial & Architectural Headings (Weights 500-600, Calm Hierarchy) */
 h1, .h1 {
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
-  line-height: 1.12;
-  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  font-weight: 600;
   text-wrap: balance;
 }
 
 h2, .h2 {
   font-family: var(--font-display);
-  letter-spacing: -0.022em;
-  line-height: 1.2;
-  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  font-weight: 600;
   text-wrap: balance;
 }
 
 h3, .h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  font-weight: 500;
 }
 
 p {
   text-wrap: pretty;
 }
 
-/* Tabular Numbers for Inventory, Metrics, Timestamps, and Dates */
+/* Tabular Figures for Inventory, Currency, and Dates */
 .font-tabular,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
@@ -148,23 +179,22 @@ p {
 .metric-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
-/* Tactile Clay Buttons (Zero Outer Glow, Active Press Scale) */
+/* Unified Control Buttons (8px Radius, 40px-44px Height, Zero Glow) */
 .btn-pill-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 40px;
-  border-radius: 9999px;
+  border-radius: 8px;
   background-color: var(--color-ink-black);
   color: var(--color-paper-white);
-  padding: 0.5rem 1.125rem;
+  padding: 0.5rem 1rem;
   font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 500;
   border: 1px solid var(--color-ink-black);
   transition-property: transform, background-color, border-color, opacity;
   transition-duration: 150ms;
@@ -176,7 +206,7 @@ p {
 }
 
 .btn-pill-primary:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .btn-pill-primary:disabled {
@@ -184,109 +214,18 @@ p {
   cursor: not-allowed;
 }
 
-.btn-pill-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 40px;
-  border-radius: 9999px;
-  background-color: var(--color-paper-white);
-  border: 1px solid var(--color-sand-border);
-  color: var(--color-ink-black);
-  padding: 0.5rem 1rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  transition-property: transform, background-color, border-color, color;
-  transition-duration: 150ms;
-  transition-timing-function: var(--ease-out-quart);
-}
-
-.btn-pill-ghost:hover:not(:disabled) {
-  background-color: var(--color-warm-cream);
-  border-color: var(--color-sand-hover);
-}
-
-.btn-pill-ghost:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.btn-pill-ghost:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Tactile Clay & Bento Surfaces */
-.card-clay {
-  background-color: var(--color-paper-white);
-  border: 1px solid var(--color-sand-border);
-  border-radius: 16px;
-  padding: 1.25rem;
-  box-shadow: 0 1px 3px rgba(20, 19, 18, 0.02);
-  transition-property: border-color, background-color, box-shadow;
-  transition-duration: 150ms;
-  transition-timing-function: var(--ease-out-quart);
-}
-
-.card-cream {
-  background-color: var(--color-warm-cream);
-  border: 1px solid var(--color-sand-border);
-  border-radius: 16px;
-  padding: 1.25rem;
-  box-shadow: none;
-}
-
-/* Executive Architectural Bento Cards */
-.bento-card {
-  background-color: var(--color-paper-white);
-  border: 1px solid var(--color-sand-border);
-  border-radius: 20px;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(20, 19, 18, 0.03), 0 6px 16px -4px rgba(20, 19, 18, 0.04);
-  transition: border-color 180ms var(--ease-out-quart), box-shadow 180ms var(--ease-out-quart);
-}
-
-.bento-card:hover {
-  border-color: var(--color-sand-hover);
-  box-shadow: 0 4px 20px -2px rgba(20, 19, 18, 0.08);
-}
-
-.bento-card-dark {
-  background-color: var(--color-obsidian);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  padding: 1.5rem;
-  color: #ffffff;
-  box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.28);
-}
-
-.bento-card-subtle {
-  background-color: var(--color-warm-cream);
-  border: 1px solid var(--color-sand-border);
-  border-radius: 20px;
-  padding: 1.5rem;
-  transition: border-color 180ms var(--ease-out-quart);
-}
-
-.bento-card-subtle:hover {
-  border-color: var(--color-sand-hover);
-}
-
-/* Terracotta Accent Pill */
 .btn-pill-terracotta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 40px;
-  border-radius: 9999px;
+  border-radius: 8px;
   background-color: var(--color-terracotta);
-  color: #ffffff;
-  padding: 0.5rem 1.125rem;
+  color: var(--color-paper-white);
+  padding: 0.5rem 1rem;
   font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 500;
   border: 1px solid var(--color-terracotta);
   transition-property: transform, background-color, border-color, opacity;
   transition-duration: 150ms;
@@ -299,7 +238,7 @@ p {
 }
 
 .btn-pill-terracotta:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .btn-pill-terracotta:disabled {
@@ -307,24 +246,94 @@ p {
   cursor: not-allowed;
 }
 
-.workbench-blur {
-  background-color: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+.btn-pill-ghost,
+.btn-pill-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  border-radius: 8px;
+  background-color: var(--color-paper-white);
+  border: 1px solid var(--color-sand-border);
+  color: var(--color-ink-black);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-quart);
 }
 
-/* Standard Input Primitives */
+.btn-pill-ghost:hover:not(:disabled),
+.btn-pill-secondary:hover:not(:disabled) {
+  background-color: var(--color-warm-cream);
+  border-color: var(--color-sand-hover);
+}
+
+.btn-pill-ghost:active:not(:disabled),
+.btn-pill-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-pill-ghost:disabled,
+.btn-pill-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Quiet Architectural Surfaces (Tonal Steps + Hairline Borders, Zero Floating Shadows) */
+.card-clay,
+.bento-card {
+  background-color: var(--color-paper-white);
+  border: 1px solid var(--color-sand-border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: none;
+  transition-property: border-color, background-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-quart);
+}
+
+.card-cream,
+.bento-card-subtle {
+  background-color: var(--color-warm-cream);
+  border: 1px solid var(--color-sand-border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: none;
+  transition-property: border-color, background-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-quart);
+}
+
+.bento-card-dark {
+  background-color: var(--color-obsidian);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 1.25rem;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Quiet Top Bar Surface (Solid Warm White, Zero Unnecessary Blur Chrome) */
+.workbench-blur {
+  background-color: var(--color-paper-white);
+}
+
+/* Standard Input Primitives (8px Radius, 44px Touch Height) */
 .input-clay {
   width: 100%;
-  min-height: 42px;
-  padding: 0.5rem 0.875rem;
-  border-radius: 12px;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
   border: 1px solid var(--color-sand-border);
   background-color: var(--color-paper-white);
   color: var(--color-ink-black);
   font-size: 0.875rem;
   transition-property: border-color, background-color;
   transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-quart);
 }
 
 .input-clay::placeholder {
@@ -336,12 +345,21 @@ p {
 }
 
 .input-clay:focus {
-  outline: 2px solid var(--color-violet-pulse);
+  outline: 2px solid var(--color-terracotta);
   outline-offset: 0px;
-  border-color: var(--color-violet-pulse);
+  border-color: var(--color-terracotta);
 }
 
-/* Respect Reduced Motion Preference (better-ui & better-accessibility) */
+/* Hide scrollbars cleanly where horizontal pill strips scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Respect Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

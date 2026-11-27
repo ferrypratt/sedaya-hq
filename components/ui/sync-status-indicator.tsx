@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncStatus } from '@/lib/storage/persistence';
-import { CloudCheck, RefreshCw, AlertCircle, Cloud } from 'lucide-react';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 
 export function SyncStatusIndicator({ compact = false }: { compact?: boolean }) {
   const { status } = useSyncStatus();
@@ -9,23 +9,23 @@ export function SyncStatusIndicator({ compact = false }: { compact?: boolean }) 
   if (compact) {
     return (
       <div
-        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-warm-cream border border-sand-border text-[11px] font-semibold text-stone-gray"
-        title="Status sinkronisasi data cloud real-time"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-warm-cream border border-sand-border text-xs font-medium text-stone-gray"
+        title="Status sinkronisasi penyimpanan cloud"
       >
         <span
-          className={`w-2 h-2 rounded-full ${
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
             status === 'synced'
-              ? 'bg-forest-emerald'
+              ? 'bg-forest'
               : status === 'syncing'
-              ? 'bg-amber-500 animate-pulse'
-              : 'bg-stone-gray'
+              ? 'bg-ember-orange'
+              : 'bg-ash-gray'
           }`}
         />
         <span className="hidden sm:inline">
           {status === 'synced'
-            ? 'Cloud Aktif'
+            ? 'Tersinkron'
             : status === 'syncing'
-            ? 'Sync...'
+            ? 'Menyinkronkan'
             : 'Lokal'}
         </span>
       </div>
@@ -34,33 +34,27 @@ export function SyncStatusIndicator({ compact = false }: { compact?: boolean }) 
 
   return (
     <div
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-warm-cream border border-sand-border text-xs font-medium text-ink-black select-none transition-colors"
-      title="Data operasional tersimpan otomatis di perangkat lokal (0ms) dan tersinkronisasi ke server cloud Supabase"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-warm-cream border border-sand-border text-xs font-medium text-stone-gray select-none"
+      title="Data tersimpan otomatis di perangkat dan disinkronkan ke cloud Supabase"
     >
       {status === 'synced' && (
         <>
-          <span className="w-2 h-2 rounded-full bg-forest-emerald shadow-[0_0_6px_rgba(2,105,62,0.4)]" />
-          <span className="text-[11px] font-semibold text-ink-black">
-            Tersimpan di Cloud
-          </span>
+          <span className="w-1.5 h-1.5 rounded-full bg-forest shrink-0" />
+          <span className="text-ink-black">Tersinkron</span>
         </>
       )}
 
       {status === 'syncing' && (
         <>
-          <RefreshCw className="w-3 h-3 animate-spin text-amber-600 shrink-0" />
-          <span className="text-[11px] font-semibold text-amber-700">
-            Menyinkronkan...
-          </span>
+          <RefreshCw className="w-3.5 h-3.5 animate-spin text-ember-orange shrink-0" strokeWidth={1.5} />
+          <span className="text-ember-orange">Menyinkronkan</span>
         </>
       )}
 
       {(status === 'offline' || status === 'local') && (
         <>
-          <AlertCircle className="w-3 h-3 text-stone-gray shrink-0" />
-          <span className="text-[11px] font-semibold text-stone-gray">
-            Tersimpan Lokal
-          </span>
+          <AlertCircle className="w-3.5 h-3.5 text-stone-gray shrink-0" strokeWidth={1.5} />
+          <span>Tersimpan lokal</span>
         </>
       )}
     </div>

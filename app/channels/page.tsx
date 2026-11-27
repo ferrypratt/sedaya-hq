@@ -234,7 +234,7 @@ export default function ChannelsPage() {
               id="channel-kind-select"
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value as 'all' | ChannelKind)}
-              className="text-xs font-bold bg-paper-white border border-sand-border rounded-full px-3.5 min-h-10 text-ink-black focus:outline-hidden"
+              className="text-xs font-medium bg-paper-white border border-sand-border rounded-lg px-3 min-h-11 text-ink-black focus-visible:outline-2 focus-visible:outline-terracotta"
             >
               <option value="all">Semua Kategori</option>
               <option value="corporate">Korporat</option>

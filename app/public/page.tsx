@@ -71,8 +71,8 @@ const STATUS_CONFIG: Record<
   },
   in_progress: {
     label: 'Sedang Berjalan',
-    badgeClass: 'bg-paper-white border-violet-pulse/50 text-violet-pulse',
-    dotClass: 'bg-violet-pulse animate-pulse',
+    badgeClass: 'bg-terracotta-surface border-terracotta-border text-terracotta',
+    dotClass: 'bg-terracotta',
   },
   done: {
     label: 'Selesai',
@@ -254,7 +254,7 @@ export default function UnifiedPublicPortalPage() {
 
     const waUrl = `https://wa.me/?text=${encodeURIComponent(messageLines)}`;
     window.open(waUrl, '_blank');
-    showToast('Ringkasan berhasil disalin & membuka WhatsApp grup Daily Report!');
+    showToast('Ringkasan disalin dan membuka WhatsApp grup Daily Report');
   };
 
   const handleExportPdf = async () => {
@@ -290,7 +290,7 @@ export default function UnifiedPublicPortalPage() {
       URL.revokeObjectURL(url);
       showToast('Laporan PDF resmi berhasil diunduh.');
     } catch (err) {
-      alert(`Gagal membuat PDF: ${err instanceof Error ? err.message : String(err)}`);
+      showToast(`Gagal membuat PDF: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsExporting(false);
     }
@@ -422,7 +422,7 @@ export default function UnifiedPublicPortalPage() {
                   <span className="text-xs text-stone-gray font-medium">Unit</span>
                 </div>
                 <span className="text-[11px] text-stone-gray block mt-2">
-                  6 Proyek aktif terdaftar
+                  {activeHousingProjects.length} perumahan aktif terdaftar
                 </span>
               </div>
 

@@ -210,7 +210,7 @@ export default function OfflineEventsPage() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | EventStatus)}
               aria-label="Filter status event"
-              className="text-xs font-bold bg-paper-white border border-sand-border rounded-full px-3.5 min-h-9 text-ink-black focus:outline-hidden"
+              className="text-xs font-medium bg-paper-white border border-sand-border rounded-lg px-3 min-h-11 text-ink-black focus-visible:outline-2 focus-visible:outline-terracotta"
             >
               <option value="all">Semua Status</option>
               <option value="planned">Direncanakan</option>

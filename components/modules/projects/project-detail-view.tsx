@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { Modal } from '@/components/ui/modal';
+import { UnitKavlingMatrix } from '@/components/modules/projects/unit-kavling-matrix';
 import { getClientTodayString } from '@/lib/utils/date-utils';
 import {
   INITIAL_UNIT_SNAPSHOTS,
@@ -91,6 +92,29 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
     formHousing.cash_keras +
     formHousing.hold_manajemen;
   const previewUnallocated = project.total_units - previewAllocated;
+
+  const handleSyncFromKavling = (counts: {
+    belum_terjual: number;
+    booking: number;
+    sp3k: number;
+    akad_kredit: number;
+    cash_keras: number;
+    hold_manajemen: number;
+  }) => {
+    const today = getClientTodayString();
+    const newSnap: UnitSnapshot = {
+      id: generateUUID(),
+      project_id: project.id,
+      snapshot_date: today,
+      ...counts,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setAllHousingSnapshots((prev) => ({
+      ...prev,
+      [project.id]: [newSnap, ...(prev[project.id] || [])],
+    }));
+  };
 
   const handleSaveSnapshot = (e: React.FormEvent) => {
     e.preventDefault();
@@ -313,6 +337,13 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
                 </div>
               </div>
             </section>
+
+            {/* Interactive Unit-Level Block & Kavling Matrix (P0 Feature) */}
+            <UnitKavlingMatrix
+              project={project}
+              latestSnapshot={latestHousing}
+              onSyncSnapshot={handleSyncFromKavling}
+            />
 
             {/* Two-Column Split: Visual Chart & Snapshot Ledger */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

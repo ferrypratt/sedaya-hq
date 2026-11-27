@@ -19,24 +19,24 @@ export function PageHeader({
 }: PageHeaderProps) {
   const sectionLabel = section || eyebrow;
   return (
-    <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-sand-border">
+    <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-sand-border">
       <div className="min-w-0 space-y-1.5">
         {(sectionLabel || meta) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ash-gray">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ash-gray">
             {sectionLabel && (
-              <span className="uppercase tracking-[0.06em] font-semibold text-stone-gray">
+              <span className="font-medium text-stone-gray">
                 {sectionLabel}
               </span>
             )}
             {sectionLabel && meta && (
-              <span aria-hidden="true" className="text-sand-border">
+              <span aria-hidden="true" className="text-sand-hover">
                 /
               </span>
             )}
             {meta}
           </div>
         )}
-        <h1 className="text-2xl sm:text-[32px] font-bold text-ink-black tracking-tight leading-[1.12]">
+        <h1 className="text-2xl sm:text-[28px] font-semibold text-ink-black tracking-tight leading-[1.15]">
           {title}
         </h1>
         {description && (
@@ -47,7 +47,7 @@ export function PageHeader({
       </div>
 
       {actions && (
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {actions}
         </div>
       )}

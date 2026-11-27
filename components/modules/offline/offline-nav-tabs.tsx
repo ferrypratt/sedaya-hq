@@ -10,15 +10,15 @@ export function OfflineNavTabs() {
   const tabs = [
     {
       href: '/offline/events',
-      label: 'Event & Pameran',
+      label: 'Event & pameran',
       icon: Calendar,
       description: 'Agenda expo & booth',
     },
     {
       href: '/offline/sales-support',
-      label: 'Dukungan Sales',
+      label: 'Dukungan sales',
       icon: HelpCircle,
-      description: 'Materi CRO & Sales',
+      description: 'Materi CRO & sales',
     },
     {
       href: '/offline/sosialisasi',
@@ -28,7 +28,7 @@ export function OfflineNavTabs() {
     },
     {
       href: '/offline/props',
-      label: 'Alat Peraga & Reklame',
+      label: 'Materi & baliho',
       icon: Megaphone,
       description: 'Baliho, spanduk & papan',
     },
@@ -36,8 +36,8 @@ export function OfflineNavTabs() {
 
   return (
     <nav
-      aria-label="Sub-modul Marketing Lapangan"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 bg-warm-cream border border-sand-border rounded-2xl mb-6"
+      aria-label="Sub-modul marketing lapangan"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 bg-warm-cream border border-sand-border rounded-xl mb-6"
     >
       {tabs.map((tab) => {
         const isActive = pathname.startsWith(tab.href);
@@ -47,26 +47,26 @@ export function OfflineNavTabs() {
             key={tab.href}
             href={tab.href}
             aria-current={isActive ? 'page' : undefined}
-            className={`px-3.5 py-2.5 min-h-12 rounded-xl transition-colors text-left flex items-center gap-3 border ${
+            className={`px-3 py-2.5 min-h-12 rounded-lg transition-colors text-left flex items-center gap-3 border ${
               isActive
-                ? 'bg-paper-white border-ink-black text-ink-black'
-                : 'bg-transparent border-transparent text-stone-gray hover:text-ink-black hover:bg-paper-white/60 hover:border-sand-border'
+                ? 'bg-paper-white border-sand-hover text-ink-black'
+                : 'bg-transparent border-transparent text-stone-gray hover:text-ink-black hover:bg-paper-white/60'
             }`}
           >
             <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+              className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 border ${
                 isActive
-                  ? 'bg-ink-black text-paper-white border-ink-black'
+                  ? 'bg-terracotta-surface text-terracotta border-terracotta-border'
                   : 'bg-paper-white text-stone-gray border-sand-border'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4" strokeWidth={1.5} />
             </div>
             <div className="min-w-0">
-              <span className="text-xs font-bold block truncate text-ink-black">
+              <span className="text-xs font-medium block truncate text-ink-black">
                 {tab.label}
               </span>
-              <span className="text-[11px] text-stone-gray block truncate">
+              <span className="text-xs text-ash-gray block truncate">
                 {tab.description}
               </span>
             </div>

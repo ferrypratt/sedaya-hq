@@ -219,7 +219,39 @@ export const STORAGE_KEYS = {
   SOSIALISASI: 'sedaya_sosialisasi',
   MARKETING_PROPS: 'sedaya_marketing_props',
   CAMPAIGNS: 'sedaya_campaigns',
+  UNIT_KAVLING: 'sedaya_unit_kavling',
+  LEADS: 'sedaya_leads',
+  COMPETITORS: 'sedaya_competitors',
+  AUDIT_LOGS: 'sedaya_audit_logs',
+  SETTINGS_PROFILES: 'sedaya_settings_profiles',
+  SETTINGS_PROJECTS: 'sedaya_settings_projects',
+  SETTINGS_CHANNELS: 'sedaya_settings_channels',
+  QUARTERLY_TARGETS: 'sedaya_quarterly_targets',
+  REPORT_RUNS: 'sedaya_report_runs',
 } as const;
+
+export function appendAuditLog(actor: string, module: string, action: string, detail: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existing = getLocalStorage<
+      { id: string; timestamp: string; actor: string; module: string; action: string; detail: string }[]
+    >(STORAGE_KEYS.AUDIT_LOGS, []);
+    const next = [
+      {
+        id: generateUUID(),
+        timestamp: new Date().toISOString(),
+        actor,
+        module,
+        action,
+        detail,
+      },
+      ...existing,
+    ].slice(0, 120);
+    setLocalStorage(STORAGE_KEYS.AUDIT_LOGS, next);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 /**
  * Asynchronous background sync directly to Supabase when connected.

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  Sparkles,
+  PenTool,
   Video,
   Layers,
   Megaphone,
@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Building2,
   Clock,
-  Flame,
+  Tag,
   ArrowRight,
   ShieldCheck,
   Share2,
@@ -148,11 +148,11 @@ export function MarketingStudioView({
             visualCue:
               'Talenta tersenyum di depan carport sambil menunjuk ke link profil / bio.',
             audioVoiceover:
-              '"Jangan tunggu kuota FLPP habis. Ketik MAU di kolom komentar sekarang buat dapetin jadwal survey!"',
-            textOnScreen: 'Ketik "MAU" di Komentar 👇',
+              '"Jangan tunggu kuota FLPP habis. Ketik MAU di kolom komentar sekarang untuk mendapatkan jadwal survey."',
+            textOnScreen: 'Ketik "MAU" di Komentar',
           },
         ],
-        caption: `Stop buang uang kontrakan tiap bulan! Di ${currentProject.name} (${currentProject.location}), kamu sudah bisa punya rumah sendiri dengan cicilan mulai 1 jutaan flat per bulan.\n\nKeunggulan:\n✅ Legalitas aman & sertifikat SHM\n✅ Akses super strategis\n✅ Dinding bata merah kokoh & jalan cor beton\n✅ Bebas biaya proses akad kredit\n\nKuota subsidi FLPP 2026 terbatas! Klik link di bio atau ketik "MAU" di kolom komentar untuk dibantu konsultasi berkas sampai akad.`,
+        caption: `Berhenti membayar kontrakan setiap bulan. Di ${currentProject.name} (${currentProject.location}), Anda dapat memiliki rumah sendiri dengan cicilan mulai 1 jutaan flat per bulan.\n\nKeunggulan:\n- Legalitas aman dan sertifikat SHM\n- Akses strategis ke pusat aktivitas\n- Dinding bata merah kokoh dan jalan cor beton\n- Bebas biaya proses akad kredit\n\nKuota subsidi FLPP 2026 terbatas. Klik tautan di bio atau ketik "MAU" di kolom komentar untuk konsultasi berkas sampai akad.`,
         hashtags: [
           '#RumahSubsidiMedan',
           `#${currentProject.name.replace(/\s+/g, '')}`,
@@ -201,11 +201,11 @@ export function MarketingStudioView({
             visualCue:
               'Talenta memegang kunci rumah di teras unit contoh sambil memberikan gesture ramah.',
             audioVoiceover:
-              '"Mau dibantu cek BI Checking dan kelayakan KPR secara gratis? Klik tombol WhatsApp di profil Sedaya Property sekarang juga!"',
-            textOnScreen: 'Cek Kelayakan KPR Gratis via WA 📲',
+              '"Mau dibantu cek BI Checking dan kelayakan KPR secara gratis? Klik tombol WhatsApp di profil Sedaya Property sekarang."',
+            textOnScreen: 'Cek Kelayakan KPR Gratis via WA',
           },
         ],
-        caption: `Jangan biarkan impian punya rumah terkubur cuma karena takut ribet berkas! Tim profesional Sedaya Property siap membantu dan mendampingi proses KPR subsidi kamu di ${currentProject.name} sampai serah terima kunci.\n\nSyarat mudah:\n1. Belum pernah memiliki rumah subsidi\n2. Gaji pokok sesuai ketentuan pemerintah\n3. SLIK OJK lancar\n\nKonsultasikan berkas kamu secara gratis melalui link di bio.`,
+        caption: `Jangan biarkan rencana punya rumah tertunda karena bingung urusan berkas. Tim Sedaya Property siap membantu dan mendampingi proses KPR subsidi Anda di ${currentProject.name} sampai serah terima kunci.\n\nSyarat utama:\n1. Belum pernah memiliki rumah subsidi\n2. Gaji pokok sesuai ketentuan pemerintah\n3. SLIK OJK lancar\n\nKonsultasikan berkas Anda secara gratis melalui tautan di bio.`,
         hashtags: [
           '#EdukasiKPR',
           '#SyaratKPRSubsidi',
@@ -229,14 +229,14 @@ export function MarketingStudioView({
           visualCue:
             'Pesawat landing di Bandara Kualanamu cut langsung ke plang jalan menuju Batang Kuis / proyek.',
           audioVoiceover: `"Siapa bilang rumah dekat fasilitas utama itu harus mahal ratusan juta?"`,
-          textOnScreen: 'RUMAH SUBSIDI DEKAT KUALANAMU ✈️',
+          textOnScreen: 'RUMAH SUBSIDI DEKAT KUALANAMU',
         },
         {
           timeframe: '00:04 - 00:15',
           section: 'Jarak & Akses',
           visualCue:
             'Footage speedometer motor/mobil dan rute mulus beraspal menuju lokasi proyek.',
-          audioVoiceover: `"Dari bandara ke ${currentProject.name} cuma sekitar 10 menit! Dekat stasiun kereta api, pasar tradisional, dan sekolah."`,
+          audioVoiceover: `"Dari bandara ke ${currentProject.name} hanya sekitar 10 menit. Dekat stasiun kereta api, pasar tradisional, dan sekolah."`,
           textOnScreen: '10 Menit Bandara • Bebas Macet',
         },
         {
@@ -245,20 +245,20 @@ export function MarketingStudioView({
           visualCue:
             'Drone shot kawasan perumahan yang asri, jalan cor lebar, drainase rapi tertutup.',
           audioVoiceover:
-            '"Kawasannya sudah padat terhuni, tetangga ramah, jalan paving/cor lebar muat 2 mobil, dan pastinya bebas banjir."',
-          textOnScreen: 'Kawasan Asri & Tetangga Ramah',
+            '"Kawasannya sudah padat terhuni, jalan cor lebar muat 2 mobil, dan bebas banjir."',
+          textOnScreen: 'Kawasan Asri & Jalan Cor Lebar',
         },
         {
           timeframe: '00:26 - 00:30',
           section: 'Call To Action',
           visualCue:
-            'Penyerahan kunci ke konsumen bahagia di depan rumah tipe 36.',
+            'Penyerahan kunci ke konsumen di depan rumah tipe 36.',
           audioVoiceover:
-            '"Sisa unit posisi hook dan depan tinggal sedikit. DM sekarang buat amankan blok terbaik kamu!"',
-          textOnScreen: 'DM Sekarang Buat Amankan Unit!',
+            '"Sisa unit posisi hook dan depan terbatas. Hubungi via DM untuk memilih blok terbaik Anda."',
+          textOnScreen: 'Hubungi DM untuk Amankan Unit',
         },
       ],
-      caption: `Lokasi strategis adalah kunci kenyamanan keluarga! ${currentProject.name} di ${currentProject.location} hadir dengan akses kilat ke transportasi publik dan pusat kota.\n\n📍 Dekat Bandara Internasional Kualanamu\n📍 Lingkungan aman dengan one-gate system\n📍 Cicilan tetap 1 jutaan flat\n\nAmankan posisi unit favoritmu sebelum kehabisan. Chat admin di bio sekarang!`,
+      caption: `Lokasi strategis adalah kunci kenyamanan keluarga. ${currentProject.name} di ${currentProject.location} hadir dengan akses cepat ke transportasi publik dan pusat kota.\n\n- Dekat Bandara Internasional Kualanamu\n- Lingkungan aman dengan one-gate system\n- Cicilan tetap 1 jutaan flat\n\nAmankan posisi unit favorit Anda sebelum kuota terpenuhi. Hubungi admin melalui tautan di bio.`,
       hashtags: [
         '#LokasiStrategis',
         `#${currentProject.name.replace(/\s+/g, '')}`,
@@ -308,7 +308,7 @@ export function MarketingStudioView({
         {
           number: 6,
           title: 'Slide 6 (Call to Action)',
-          body: `AMANKAN BLOK FAVORIT KAMU HARI INI!\n\nBooking fee hanya Rp 1.000.000.\nKonsultasi syarat KPR & jadwal survey lokasi:\n📲 Klik link di bio @sedayagroup\n💬 Atau ketik "SURVEY" di kolom komentar.`,
+          body: `AMANKAN BLOK FAVORIT ANDA HARI INI\n\nBooking fee Rp 1.000.000.\nKonsultasi syarat KPR dan jadwal survey lokasi:\n- Klik tautan di bio @sedayagroup\n- Atau ketik "SURVEY" di kolom komentar.`,
           visualNote:
             'Logo resmi Sedaya Property, kontak WhatsApp kantor pemasaran, dan foto tim sales ramah.',
         },
@@ -395,75 +395,72 @@ export function MarketingStudioView({
   return (
     <div className="space-y-6">
       {/* Studio Mode Selector & Controls */}
-      <div className="bento-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="card-clay p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-forest-surface border border-forest-border flex items-center justify-center text-forest shrink-0 shadow-xs">
-            <Sparkles className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-lg bg-terracotta-surface border border-terracotta-border flex items-center justify-center text-terracotta shrink-0">
+            <PenTool className="w-5 h-5" strokeWidth={1.5} />
           </div>
           <div>
-            <h2 className="text-base font-bold text-ink-black flex items-center gap-2">
-              Marketing Studio & Naskah Kreatif
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-forest text-paper-white uppercase tracking-wider">
-                Sedaya Engine
-              </span>
+            <h2 className="text-base font-semibold text-ink-black">
+              Marketing studio & naskah kreatif
             </h2>
             <p className="text-xs text-stone-gray mt-0.5">
-              Generator naskah video Reels/TikTok 5 bagian, copywriter Carousel, dan ad creative matrix.
+              Generator naskah video Reels/TikTok 5 bagian, copywriter Carousel, dan materi iklan.
             </p>
           </div>
         </div>
 
         {/* Tab Selection */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-warm-cream border border-sand-border self-start lg:self-auto">
+        <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-warm-cream border border-sand-border self-start lg:self-auto">
           <button
             type="button"
             onClick={() => setActiveMode('reels')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-9 rounded-md text-xs font-medium transition-colors ${
               activeMode === 'reels'
-                ? 'bg-paper-white text-ink-black shadow-xs border border-sand-border'
+                ? 'bg-paper-white text-ink-black border border-sand-border'
                 : 'text-stone-gray hover:text-ink-black'
             }`}
           >
-            <Video className="w-3.5 h-3.5 text-forest" />
-            <span>Naskah Video Reels / TikTok</span>
+            <Video className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+            <span>Naskah Reels / TikTok</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveMode('carousel')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-9 rounded-md text-xs font-medium transition-colors ${
               activeMode === 'carousel'
-                ? 'bg-paper-white text-ink-black shadow-xs border border-sand-border'
+                ? 'bg-paper-white text-ink-black border border-sand-border'
                 : 'text-stone-gray hover:text-ink-black'
             }`}
           >
-            <Layers className="w-3.5 h-3.5 text-amber-600" />
-            <span>Copy Carousel (6 Slide)</span>
+            <Layers className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+            <span>Copy Carousel (6 slide)</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveMode('ads')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-3 min-h-9 rounded-md text-xs font-medium transition-colors ${
               activeMode === 'ads'
-                ? 'bg-paper-white text-ink-black shadow-xs border border-sand-border'
+                ? 'bg-paper-white text-ink-black border border-sand-border'
                 : 'text-stone-gray hover:text-ink-black'
             }`}
           >
-            <Megaphone className="w-3.5 h-3.5 text-blue-600" />
-            <span>Teks Iklan Meta / Ads</span>
+            <Megaphone className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+            <span>Teks iklan Meta / Ads</span>
           </button>
         </div>
       </div>
 
       {/* Configuration Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="card-clay p-3">
-          <label className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block mb-1">
-            Target Proyek
+        <div className="card-clay p-4">
+          <label className="text-xs font-medium text-stone-gray block mb-1.5">
+            Target proyek
           </label>
           <select
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="w-full text-xs font-semibold bg-paper-white border border-sand-border rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-forest"
+            className="input-clay text-xs"
           >
             {INITIAL_PROJECTS.map((proj) => (
               <option key={proj.id} value={proj.id}>
@@ -473,14 +470,14 @@ export function MarketingStudioView({
           </select>
         </div>
 
-        <div className="card-clay p-3">
-          <label className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block mb-1">
-            Sudut Pandang (Angle)
+        <div className="card-clay p-4">
+          <label className="text-xs font-medium text-stone-gray block mb-1.5">
+            Sudut pandang (angle)
           </label>
           <select
             value={selectedAngle}
             onChange={(e) => setSelectedAngle(e.target.value)}
-            className="w-full text-xs font-semibold bg-paper-white border border-sand-border rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-forest"
+            className="input-clay text-xs"
           >
             <option value="ngontrak_vs_beli">Ngontrak vs Beli Rumah Sendiri</option>
             <option value="edukasi_kpr">Edukasi KPR Subsidi & Syarat Gaji</option>
@@ -488,14 +485,14 @@ export function MarketingStudioView({
           </select>
         </div>
 
-        <div className="card-clay p-3">
-          <label className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block mb-1">
-            Gaya Bahasa / Tone
+        <div className="card-clay p-4">
+          <label className="text-xs font-medium text-stone-gray block mb-1.5">
+            Gaya bahasa
           </label>
           <select
             value={selectedTone}
             onChange={(e) => setSelectedTone(e.target.value)}
-            className="w-full text-xs font-semibold bg-paper-white border border-sand-border rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-forest"
+            className="input-clay text-xs"
           >
             <option value="relatable">Santai, Dekat & Menggugah</option>
             <option value="formal">Edukatif, Kredibel & Terpercaya</option>
@@ -545,7 +542,7 @@ export function MarketingStudioView({
                   {copiedKey === 'all_script' ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-forest" />
-                      <span>Tersalin!</span>
+                      <span>Tersalin</span>
                     </>
                   ) : (
                     <>
@@ -566,13 +563,13 @@ export function MarketingStudioView({
             </div>
 
             {/* Hook Highlight */}
-            <div className="p-3.5 rounded-xl bg-forest-surface border border-forest-border flex items-start gap-3">
-              <Flame className="w-5 h-5 text-forest shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-lg bg-terracotta-surface border border-terracotta-border flex items-start gap-3">
+              <Tag className="w-4 h-4 text-terracotta shrink-0 mt-0.5" strokeWidth={1.5} />
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-forest block">
-                  3 Detik Pertama (Stopping Hook)
+                <span className="text-xs font-medium text-terracotta block">
+                  3 detik pertama (stopping hook)
                 </span>
-                <p className="text-xs sm:text-sm font-bold text-ink-black mt-0.5">
+                <p className="text-sm font-medium text-ink-black mt-0.5">
                   &ldquo;{reelScript.hookHeadline}&rdquo;
                 </p>
               </div>
@@ -683,7 +680,7 @@ export function MarketingStudioView({
                   {copiedKey === 'carousel_all' ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-forest" />
-                      <span>Tersalin!</span>
+                      <span>Tersalin</span>
                     </>
                   ) : (
                     <>

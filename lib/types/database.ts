@@ -379,3 +379,112 @@ export interface Campaign {
   updated_at: string;
   project?: Project;
 }
+
+export type KavlingStatus =
+  | 'belum_terjual'
+  | 'booking'
+  | 'sp3k'
+  | 'akad_kredit'
+  | 'cash_keras'
+  | 'hold_manajemen'
+  | 'unallocated';
+
+export interface UnitKavling {
+  id: string;
+  project_id: string;
+  block_code: string;
+  house_type: string;
+  status: KavlingStatus;
+  buyer_name?: string | null;
+  cro_name?: string | null;
+  bank_name?: 'BTN' | 'BSI' | 'Bank Sumut' | 'Mandiri' | 'Cash' | null;
+  notes?: string | null;
+  updated_at: string;
+}
+
+export type LeadStage =
+  | 'lead_masuk'
+  | 'respon_awal'
+  | 'jadwal_survey'
+  | 'sudah_survey'
+  | 'booking_fee'
+  | 'berkas_bank'
+  | 'sp3k'
+  | 'akad'
+  | 'batal';
+
+export type LeadSource =
+  | 'instagram'
+  | 'tiktok'
+  | 'whatsapp'
+  | 'website'
+  | 'google_maps'
+  | 'pameran'
+  | 'sosialisasi'
+  | 'referral'
+  | 'baliho';
+
+export interface KprDocumentChecklist {
+  ktp_kk: boolean;
+  npwp: boolean;
+  slip_gaji: boolean;
+  rekening_koran: boolean;
+  slik_ojk_clean: boolean;
+  wawancara_bank: boolean;
+  sp3k_terbit: boolean;
+  jadwal_akad?: string | null;
+}
+
+export interface LeadRecord {
+  id: string;
+  full_name: string;
+  phone: string;
+  project_id: string;
+  kavling_code?: string | null;
+  source: LeadSource;
+  campaign_id?: string | null;
+  stage: LeadStage;
+  cro_name: string;
+  bank_target?: 'BTN' | 'BSI' | 'Bank Sumut' | 'Mandiri' | 'Cash' | null;
+  estimated_income_idr?: number | null;
+  created_date: string;
+  last_followup_date: string;
+  next_followup_date?: string | null;
+  notes?: string | null;
+  kpr_docs: KprDocumentChecklist;
+  updated_at: string;
+}
+
+export interface CompetitorBenchmark {
+  id: string;
+  estate_name: string;
+  developer_name: string;
+  region: 'Batang Kuis' | 'Lubuk Pakam' | 'Patumbak' | 'Klumpang' | 'Binjai' | 'Medan';
+  nearest_sedaya_project_id: string;
+  price_idr: number;
+  dp_promo: string;
+  specs_summary: string;
+  wall_material: 'Bata Merah' | 'Batako' | 'Bata Ringan / Hebel';
+  distance_highlight: string;
+  active_channels: string;
+  sedaya_advantage_note: string;
+  last_verified_date: string;
+  updated_at: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actor: string;
+  module: string;
+  action: string;
+  detail: string;
+}
+
+export interface QuarterlyTarget {
+  project_id: string;
+  quarter_label: string;
+  target_akad: number;
+  target_leads: number;
+}
+

@@ -61,24 +61,24 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`bg-paper-white border border-sand-border rounded-2xl w-full ${maxWidthClass} max-h-[90dvh] flex flex-col overflow-hidden overscroll-contain`}
+        className={`bg-paper-white border border-sand-border rounded-2xl shadow-[0_12px_32px_rgba(24,23,21,0.12)] w-full ${maxWidthClass} max-h-[90dvh] flex flex-col overflow-hidden overscroll-contain`}
       >
         <div className="px-6 py-4 border-b border-sand-border flex items-start justify-between gap-4 bg-warm-cream shrink-0">
           <div className="min-w-0">
-            <h3 id={titleId} className="text-base font-bold text-ink-black leading-snug">
+            <h3 id={titleId} className="text-base font-semibold text-ink-black leading-snug">
               {title}
             </h3>
             {subText && (
-              <p className="text-xs text-stone-gray mt-0.5">{subText}</p>
+              <p className="text-xs text-stone-gray mt-1">{subText}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="min-w-9 min-h-9 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-full text-stone-gray hover:text-ink-black hover:bg-paper-white border border-transparent hover:border-sand-border transition-colors"
+            className="min-w-11 min-h-11 -mr-2 -mt-1 inline-flex items-center justify-center rounded-lg text-stone-gray hover:text-ink-black hover:bg-paper-white border border-transparent hover:border-sand-border transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -87,7 +87,7 @@ export function Modal({
         </div>
 
         {footer && (
-          <div className="px-6 py-3.5 border-t border-sand-border bg-warm-cream flex items-center justify-end gap-2.5 shrink-0">
+          <div className="px-6 py-4 border-t border-sand-border bg-warm-cream flex items-center justify-end gap-2 shrink-0">
             {footer}
           </div>
         )}

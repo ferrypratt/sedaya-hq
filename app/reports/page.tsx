@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
+import { ErrorState } from '@/components/ui/state-blocks';
 import { getCurrentWeekRange } from '@/lib/utils/date-utils';
 import {
   INITIAL_PROJECTS,
@@ -14,6 +15,14 @@ import {
   INITIAL_CONTENT_ITEMS,
 } from '@/lib/data/seed-plans-content';
 import { INITIAL_CHANNEL_INSIGHTS } from '@/lib/data/seed-channels';
+import { usePersistentState, STORAGE_KEYS, appendAuditLog } from '@/lib/storage/persistence';
+import {
+  UnitSnapshot,
+  DailyActivity,
+  MarketingPlan,
+  PlanItem,
+  ContentItem,
+} from '@/lib/types/database';
 import { ReportDocument, ReportSections } from '@/components/modules/reports/report-document';
 import { pdf } from '@react-pdf/renderer';
 import {
@@ -24,6 +33,9 @@ import {
   Eye,
   History,
   FileDown,
+  Table2,
+  Copy,
+  Check,
 } from 'lucide-react';
 
 interface ReportRunLog {
@@ -36,11 +48,34 @@ interface ReportRunLog {
 }
 
 export default function ReportsPage() {
+  const [snapshots] = usePersistentState<Record<string, UnitSnapshot[]>>(
+    STORAGE_KEYS.HOUSING_SNAPSHOTS,
+    INITIAL_UNIT_SNAPSHOTS
+  );
+  const [activities] = usePersistentState<DailyActivity[]>(
+    STORAGE_KEYS.ACTIVITIES,
+    INITIAL_ACTIVITIES
+  );
+  const [plans] = usePersistentState<(MarketingPlan & { items: PlanItem[] })[]>(
+    STORAGE_KEYS.MARKETING_PLANS,
+    INITIAL_MARKETING_PLANS
+  );
+  const [contentItems] = usePersistentState<ContentItem[]>(
+    STORAGE_KEYS.CONTENT_ITEMS,
+    INITIAL_CONTENT_ITEMS
+  );
+  const [reportRuns, setReportRuns] = usePersistentState<ReportRunLog[]>(
+    STORAGE_KEYS.REPORT_RUNS,
+    []
+  );
+
   const [reportType, setReportType] = useState<'weekly' | 'monthly'>('weekly');
   const [periodStart, setPeriodStart] = useState('2026-10-12');
   const [periodEnd, setPeriodEnd] = useState('2026-10-18');
   const [isGenerating, setIsGenerating] = useState(false);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedWa, setCopiedWa] = useState(false);
 
   useEffect(() => {
     const { start, end } = getCurrentWeekRange();
@@ -75,15 +110,23 @@ export default function ReportsPage() {
     offlineMarketing: true,
   });
 
-  const [reportRuns, setReportRuns] = useState<ReportRunLog[]>([]);
-
   const toggleSection = (key: keyof ReportSections) => {
     setSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const periodActivities = activities.filter(
+    (a) => a.activity_date >= periodStart && a.activity_date <= periodEnd
+  );
+
   const handleGeneratePdf = async () => {
     setIsGenerating(true);
+    setErrorMsg(null);
     try {
+      const activePlan =
+        plans.find((p) => p.period_type === reportType && p.status === 'active') ||
+        plans[0] ||
+        INITIAL_MARKETING_PLANS[0];
+
       const doc = (
         <ReportDocument
           reportType={reportType}
@@ -92,10 +135,10 @@ export default function ReportsPage() {
           generatedBy="Ferry Pratama (Leader)"
           sections={sections}
           projects={INITIAL_PROJECTS}
-          snapshots={INITIAL_UNIT_SNAPSHOTS}
-          activities={INITIAL_ACTIVITIES}
-          plan={INITIAL_MARKETING_PLANS[0]}
-          contentItems={INITIAL_CONTENT_ITEMS}
+          snapshots={snapshots}
+          activities={periodActivities.length > 0 ? periodActivities : activities}
+          plan={activePlan}
+          contentItems={contentItems}
           insights={INITIAL_CHANNEL_INSIGHTS}
         />
       );
@@ -112,92 +155,216 @@ export default function ReportsPage() {
         generated_by: 'Ferry Pratama',
         created_at: new Date().toISOString().replace('T', ' ').substring(0, 19),
       };
-      setReportRuns([newRun, ...reportRuns]);
+      setReportRuns((prev) => [newRun, ...prev]);
+      appendAuditLog(
+        'Ferry Pratama',
+        'Laporan PDF',
+        'Generate PDF',
+        `Laporan ${reportType} periode ${periodStart} s/d ${periodEnd}`
+      );
     } catch (err) {
-      alert(`Gagal membuat PDF: ${err instanceof Error ? err.message : String(err)}`);
+      setErrorMsg(
+        `Gagal menyusun dokumen PDF: ${err instanceof Error ? err.message : String(err)}`
+      );
     } finally {
       setIsGenerating(false);
     }
   };
 
+  const handleExportCsv = () => {
+    const activeProjects = INITIAL_PROJECTS.filter((p) => p.kind === 'active_project');
+    const headers = [
+      'Proyek',
+      'Lokasi',
+      'Total Unit',
+      'Belum Terjual',
+      'Booking',
+      'SP3K',
+      'Akad Kredit',
+      'Cash Keras',
+      'Hold Manajemen',
+      'Unallocated',
+      'Tanggal Snapshot',
+    ];
+    const rows = activeProjects.map((p) => {
+      const latest = (snapshots[p.id] || [])[0];
+      const alloc = latest
+        ? latest.belum_terjual +
+          latest.booking +
+          latest.sp3k +
+          latest.akad_kredit +
+          latest.cash_keras +
+          latest.hold_manajemen
+        : 0;
+      const unalloc = p.total_units - alloc;
+      return [
+        `"${p.name}"`,
+        `"${p.location}"`,
+        p.total_units,
+        latest?.belum_terjual ?? 0,
+        latest?.booking ?? 0,
+        latest?.sp3k ?? 0,
+        latest?.akad_kredit ?? 0,
+        latest?.cash_keras ?? 0,
+        latest?.hold_manajemen ?? 0,
+        unalloc,
+        latest?.snapshot_date ?? '-',
+      ].join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Rekap_Stok_Sedaya_${periodStart}_sd_${periodEnd}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopyWaSummary = () => {
+    const activeProjects = INITIAL_PROJECTS.filter((p) => p.kind === 'active_project');
+    const stockLines = activeProjects.map((p) => {
+      const s = (snapshots[p.id] || [])[0];
+      const sold = (s?.akad_kredit ?? 0) + (s?.cash_keras ?? 0);
+      const pipe = (s?.booking ?? 0) + (s?.sp3k ?? 0);
+      return `- ${p.name}: Terjual ${sold}, Proses KPR ${pipe}, Sisa ${s?.belum_terjual ?? 0} (dari ${p.total_units})`;
+    });
+    const text = [
+      `*LAPORAN ${reportType === 'weekly' ? 'MINGGUAN' : 'BULANAN'} SEDAYA HQ*`,
+      `Periode: ${periodStart} s/d ${periodEnd}`,
+      ``,
+      `*Rekap Inventaris Live:*`,
+      ...stockLines,
+      ``,
+      `*Aktivitas Tim pada Periode:* ${periodActivities.length} catatan`,
+      `*Item Konten Terdaftar:* ${contentItems.length} item`,
+    ].join('\n');
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedWa(true);
+      setTimeout(() => setCopiedWa(false), 2500);
+    }
+  };
+
   return (
     <AppShell>
-      <div className="space-y-8 max-w-7xl mx-auto pb-12">
+      <div className="space-y-8">
         <PageHeader
-          eyebrow="Dokumen Resmi • Generator Laporan A4"
-          title="Laporan Operasional Pemasaran"
-          description="Hasilkan laporan operasional format PDF berstandar cetak A4 portrait secara instan untuk manajemen & perbankan BTN."
+          section="Sistem & laporan"
+          meta={<span className="metric-mono text-xs">Data live tersinkron</span>}
+          title="Laporan operasional & ekspor data"
+          description="Hasilkan dokumen PDF A4, ekspor CSV inventaris untuk finance, atau salin ringkasan untuk WhatsApp grup Daily Report langsung dari data terbaru."
           actions={
-            pdfBlobUrl ? (
-              <a
-                href={pdfBlobUrl}
-                download={`Laporan_${reportType}_Sedaya_${periodStart}_sd_${periodEnd}.pdf`}
-                className="btn-pill-primary text-xs bg-violet-pulse"
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyWaSummary}
+                className="btn-pill-ghost"
               >
-                <FileDown className="w-3.5 h-3.5" />
-                <span>Unduh Dokumen PDF (.pdf)</span>
-              </a>
-            ) : undefined
+                {copiedWa ? (
+                  <>
+                    <Check className="w-4 h-4 text-forest" strokeWidth={1.5} />
+                    <span>Ringkasan WA disalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+                    <span>Salin ringkasan WA</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="btn-pill-ghost"
+              >
+                <Table2 className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+                <span>Ekspor CSV stok</span>
+              </button>
+              {pdfBlobUrl && (
+                <a
+                  href={pdfBlobUrl}
+                  download={`Laporan_${reportType}_Sedaya_${periodStart}_sd_${periodEnd}.pdf`}
+                  className="btn-pill-terracotta"
+                >
+                  <FileDown className="w-4 h-4" strokeWidth={1.5} />
+                  <span>Unduh PDF</span>
+                </a>
+              )}
+            </div>
           }
         />
+
+        {errorMsg && (
+          <ErrorState
+            title="Gagal membuat dokumen PDF"
+            message={errorMsg}
+            onRetry={handleGeneratePdf}
+          />
+        )}
 
         {/* Configuration Panel */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Settings Card */}
-          <div className="lg:col-span-4 card-clay p-5 space-y-5">
+          <div className="lg:col-span-4 card-clay space-y-5">
             <div>
-              <h2 className="text-xs font-extrabold text-ink-black uppercase tracking-wider mb-2.5">
-                1. Tipe & Periode Laporan
+              <h2 className="text-sm font-semibold text-ink-black mb-3">
+                1. Tipe & periode laporan
               </h2>
               <div className="grid grid-cols-2 gap-2 mb-3">
                 <button
                   type="button"
                   onClick={() => setReportType('weekly')}
-                  className={`min-h-10 text-xs font-bold rounded-xl border transition-colors ${
+                  className={`min-h-11 text-xs font-medium rounded-lg border transition-colors ${
                     reportType === 'weekly'
                       ? 'bg-ink-black text-paper-white border-ink-black'
                       : 'bg-warm-cream text-stone-gray hover:text-ink-black border-sand-border'
                   }`}
                 >
-                  Mingguan (Weekly)
+                  Mingguan
                 </button>
                 <button
                   type="button"
                   onClick={() => setReportType('monthly')}
-                  className={`min-h-10 text-xs font-bold rounded-xl border transition-colors ${
+                  className={`min-h-11 text-xs font-medium rounded-lg border transition-colors ${
                     reportType === 'monthly'
                       ? 'bg-ink-black text-paper-white border-ink-black'
                       : 'bg-warm-cream text-stone-gray hover:text-ink-black border-sand-border'
                   }`}
                 >
-                  Bulanan (Monthly)
+                  Bulanan
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5 mb-2.5">
-                <span className="text-[10px] font-bold text-stone-gray uppercase tracking-wider">Pintas:</span>
+              <div className="flex items-center gap-2 mb-3">
+                <span className="text-xs text-ash-gray">Pintas:</span>
                 <button
                   type="button"
                   onClick={handleSetCurrentWeek}
-                  className="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-sand-border bg-paper-white text-ink-black hover:bg-warm-cream transition-colors"
+                  className="px-2.5 min-h-8 text-xs font-medium rounded-md border border-sand-border bg-paper-white text-ink-black hover:bg-warm-cream transition-colors"
                 >
-                  Minggu Ini
+                  Minggu ini
                 </button>
                 <button
                   type="button"
                   onClick={handleSetCurrentMonth}
-                  className="px-2.5 py-1 text-[11px] font-semibold rounded-full border border-sand-border bg-paper-white text-ink-black hover:bg-warm-cream transition-colors"
+                  className="px-2.5 min-h-8 text-xs font-medium rounded-md border border-sand-border bg-paper-white text-ink-black hover:bg-warm-cream transition-colors"
                 >
-                  Bulan Ini
+                  Bulan ini
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-stone-gray uppercase tracking-wider mb-1">
-                    Tanggal Mulai
+                  <label htmlFor="report-start" className="block text-xs font-medium text-stone-gray mb-1">
+                    Tanggal mulai
                   </label>
                   <input
+                    id="report-start"
                     type="date"
                     value={periodStart}
                     onChange={(e) => setPeriodStart(e.target.value)}
@@ -205,10 +372,11 @@ export default function ReportsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-stone-gray uppercase tracking-wider mb-1">
-                    Tanggal Selesai
+                  <label htmlFor="report-end" className="block text-xs font-medium text-stone-gray mb-1">
+                    Tanggal selesai
                   </label>
                   <input
+                    id="report-end"
                     type="date"
                     value={periodEnd}
                     onChange={(e) => setPeriodEnd(e.target.value)}
@@ -220,18 +388,18 @@ export default function ReportsPage() {
 
             {/* Section Toggles */}
             <div>
-              <h2 className="text-xs font-extrabold text-ink-black uppercase tracking-wider mb-2.5">
-                2. Pilih Bagian Laporan
+              <h2 className="text-sm font-semibold text-ink-black mb-3">
+                2. Bagian dokumen
               </h2>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {[
-                  { key: 'executiveSummary', label: 'Ringkasan Eksekutif Pemasaran' },
-                  { key: 'inventoryFunnel', label: 'Posisi Stok & Funnel Unit Proyek' },
-                  { key: 'dailyActivities', label: 'Log Realisasi Aktivitas Tim' },
-                  { key: 'marketingPlan', label: 'Rencana Kerja & Evaluasi Target' },
-                  { key: 'contentEditorial', label: 'Jadwal Konten Media Sosial' },
-                  { key: 'channelInsights', label: 'Highlight Metrik Saluran Digital' },
-                  { key: 'offlineMarketing', label: 'Pemasaran Offline & Reklame' },
+                  { key: 'executiveSummary', label: 'Ringkasan eksekutif pemasaran' },
+                  { key: 'inventoryFunnel', label: 'Posisi stok & funnel unit proyek' },
+                  { key: 'dailyActivities', label: 'Log realisasi aktivitas tim' },
+                  { key: 'marketingPlan', label: 'Rencana kerja & evaluasi target' },
+                  { key: 'contentEditorial', label: 'Jadwal konten media sosial' },
+                  { key: 'channelInsights', label: 'Metrik saluran digital' },
+                  { key: 'offlineMarketing', label: 'Pemasaran lapangan & reklame' },
                 ].map((sec) => {
                   const isChecked = sections[sec.key as keyof ReportSections];
                   return (
@@ -239,13 +407,13 @@ export default function ReportsPage() {
                       key={sec.key}
                       type="button"
                       onClick={() => toggleSection(sec.key as keyof ReportSections)}
-                      className="w-full flex items-center justify-between px-3.5 min-h-10 rounded-xl bg-warm-cream border border-sand-border text-left hover:border-ink-black transition-colors"
+                      className="w-full flex items-center justify-between px-3 min-h-11 rounded-lg bg-warm-cream border border-sand-border text-left hover:border-sand-hover transition-colors"
                     >
-                      <span className="text-xs font-bold text-ink-black">{sec.label}</span>
+                      <span className="text-xs font-medium text-ink-black">{sec.label}</span>
                       {isChecked ? (
-                        <CheckSquare className="w-4 h-4 text-ink-black shrink-0" />
+                        <CheckSquare className="w-4 h-4 text-terracotta shrink-0" strokeWidth={1.5} />
                       ) : (
-                        <Square className="w-4 h-4 text-ash-gray shrink-0" />
+                        <Square className="w-4 h-4 text-ash-gray shrink-0" strokeWidth={1.5} />
                       )}
                     </button>
                   );
@@ -253,23 +421,22 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            {/* Generate Action Button */}
             <div className="pt-2">
               <button
                 type="button"
                 onClick={handleGeneratePdf}
                 disabled={isGenerating}
-                className="w-full btn-pill-primary text-xs justify-center disabled:opacity-50"
+                className="w-full btn-pill-terracotta min-h-11 justify-center"
               >
                 {isGenerating ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-paper-white" />
-                    <span>Menyusun Dokumen PDF...</span>
+                    <RefreshCw className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                    <span>Menyusun dokumen PDF</span>
                   </>
                 ) : (
                   <>
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Generate Dokumen PDF</span>
+                    <FileText className="w-4 h-4" strokeWidth={1.5} />
+                    <span>Buat pratinjau PDF</span>
                   </>
                 )}
               </button>
@@ -277,83 +444,85 @@ export default function ReportsPage() {
           </div>
 
           {/* PDF Preview Area */}
-          <div className="lg:col-span-8 card-clay p-5 flex flex-col justify-between min-h-[520px]">
-            <div className="flex items-center justify-between mb-3 pb-3 border-b border-sand-border">
+          <div className="lg:col-span-8 card-clay flex flex-col justify-between min-h-[520px]">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-sand-border">
               <div className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-violet-pulse" />
-                <h3 className="text-sm font-extrabold text-ink-black">
-                  Pratinjau Dokumen (A4 Portrait)
-                </h3>
+                <Eye className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+                <h2 className="text-sm font-semibold text-ink-black">
+                  Pratinjau dokumen (A4 portrait)
+                </h2>
               </div>
               {pdfBlobUrl && (
-                <span className="text-xs font-bold text-forest-emerald bg-forest-surface px-2.5 py-0.5 rounded-full border border-forest-emerald/30">
-                  PDF Tergenerate
+                <span className="text-xs font-medium text-forest bg-forest-surface px-2.5 py-0.5 rounded-md border border-forest-border">
+                  Siap diunduh
                 </span>
               )}
             </div>
 
             {pdfBlobUrl ? (
-              <div className="flex-1 w-full border border-sand-border rounded-xl overflow-hidden min-h-[480px]">
+              <div className="flex-1 w-full border border-sand-border rounded-lg overflow-hidden min-h-[480px]">
                 <iframe
                   src={pdfBlobUrl}
-                  title="PDF Preview"
+                  title="Pratinjau laporan PDF"
                   className="w-full h-full min-h-[480px] bg-warm-cream"
                 />
               </div>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-stone-gray bg-warm-cream rounded-xl border border-dashed border-sand-border">
-                <FileText className="w-10 h-10 text-ash-gray mb-3" />
-                <p className="text-sm font-extrabold text-ink-black">Belum Ada Pratinjau PDF</p>
-                <p className="text-xs text-stone-gray mt-1 max-w-sm">
-                  Pilih tipe periode dan centang bagian laporan di sisi kiri, kemudian klik tombol <strong>Generate Dokumen PDF</strong>.
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-stone-gray bg-warm-cream rounded-lg border border-dashed border-sand-border">
+                <FileText className="w-8 h-8 text-ash-gray mb-3" strokeWidth={1.5} />
+                <p className="text-sm font-medium text-ink-black">Belum ada pratinjau PDF</p>
+                <p className="text-xs text-stone-gray mt-1 max-w-sm leading-relaxed">
+                  Pilih rentang periode dan bagian laporan di sebelah kiri, lalu klik Buat pratinjau PDF. Dokumen otomatis menarik data live terbaru.
                 </p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Audit Log / History of Report Runs */}
-        <div className="card-clay p-5">
-          <div className="flex items-center justify-between mb-4">
+        {/* Persisted History of Report Runs */}
+        <section className="card-clay space-y-4">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-violet-pulse" />
-              <h3 className="text-sm font-extrabold text-ink-black">
-                Riwayat Pembuatan Laporan (Log report_runs)
-              </h3>
+              <History className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+              <h2 className="text-sm font-semibold text-ink-black">
+                Riwayat pembuatan laporan
+              </h2>
             </div>
-            <span className="text-xs font-bold metric-mono px-2.5 py-0.5 rounded-full bg-warm-cream border border-sand-border text-ink-black">
-              {reportRuns.length} Tercatat
+            <span className="text-xs metric-mono text-ash-gray">
+              {reportRuns.length} arsip
             </span>
           </div>
 
           {reportRuns.length === 0 ? (
-            <div className="p-6 rounded-xl bg-warm-cream border border-sand-border text-center text-xs text-stone-gray">
-              Belum ada riwayat pembuatan dokumen PDF pada sesi ini.
+            <div className="p-6 rounded-lg bg-warm-cream border border-sand-border text-center text-xs text-stone-gray">
+              Belum ada riwayat pembuatan dokumen PDF tersimpan.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-sand-border text-stone-gray uppercase tracking-wider bg-warm-cream">
-                    <th className="py-2.5 px-3 font-bold">Waktu Pembuatan</th>
-                    <th className="py-2.5 px-3 font-bold">Tipe Laporan</th>
-                    <th className="py-2.5 px-3 font-bold">Rentang Periode</th>
-                    <th className="py-2.5 px-3 font-bold">Dibuat Oleh</th>
-                    <th className="py-2.5 px-3 font-bold text-center">Status</th>
+                  <tr className="border-b border-sand-border text-stone-gray bg-warm-cream font-medium">
+                    <th className="py-2.5 px-3">Waktu pembuatan</th>
+                    <th className="py-2.5 px-3">Tipe</th>
+                    <th className="py-2.5 px-3">Rentang periode</th>
+                    <th className="py-2.5 px-3">Dibuat oleh</th>
+                    <th className="py-2.5 px-3 text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-sand-border/70">
+                <tbody className="divide-y divide-sand-border">
                   {reportRuns.map((run) => (
-                    <tr key={run.id} className="hover:bg-warm-cream/40 transition-colors">
+                    <tr key={run.id} className="hover:bg-warm-cream/50 transition-colors">
                       <td className="py-2.5 px-3 metric-mono text-stone-gray">{run.created_at}</td>
-                      <td className="py-2.5 px-3 font-extrabold text-ink-black uppercase">{run.report_type}</td>
+                      <td className="py-2.5 px-3 font-medium text-ink-black">
+                        {run.report_type === 'weekly' ? 'Mingguan' : 'Bulanan'}
+                      </td>
                       <td className="py-2.5 px-3 text-ink-black metric-mono">
                         {run.period_start} s/d {run.period_end}
                       </td>
-                      <td className="py-2.5 px-3 font-semibold text-ink-black">{run.generated_by}</td>
-                      <td className="py-2.5 px-3 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-surface text-forest-emerald border border-forest-emerald/30">
-                          Generated
+                      <td className="py-2.5 px-3 text-ink-black">{run.generated_by}</td>
+                      <td className="py-2.5 px-3 text-right">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-forest-surface text-forest border border-forest-border">
+                          Tersusun
                         </span>
                       </td>
                     </tr>
@@ -362,9 +531,8 @@ export default function ReportsPage() {
               </table>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </AppShell>
   );
 }
-

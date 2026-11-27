@@ -27,7 +27,6 @@ import {
   Share2,
   CheckCircle2,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -186,45 +185,45 @@ export default function PublicActivitiesPage() {
       URL.revokeObjectURL(url);
       showToast('Laporan PDF resmi berhasil diunduh.');
     } catch (err) {
-      alert(`Gagal membuat PDF: ${err instanceof Error ? err.message : String(err)}`);
+      showToast(`Gagal membuat PDF: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsExporting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-sand-background text-ink-black flex flex-col font-sans selection:bg-amber-100">
+    <div className="min-h-dvh bg-warm-canvas text-ink-black flex flex-col font-sans">
       {/* Toast Notification */}
       {toastMessage && (
         <aside
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 bg-ink-black text-paper-white px-4 py-3 rounded-xl shadow-lg border border-sand-border text-xs flex items-center gap-2 transition-transform"
+          className="fixed bottom-6 right-6 z-50 bg-ink-black text-paper-white px-4 py-3 rounded-lg border border-sand-border text-xs flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 text-forest-emerald shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-forest shrink-0" strokeWidth={1.5} />
           <span>{toastMessage}</span>
         </aside>
       )}
 
       {/* Public Executive Header */}
-      <header className="border-b border-sand-border bg-paper-white/80 backdrop-blur sticky top-0 z-40">
+      <header className="border-b border-sand-border bg-paper-white sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-ink-black text-paper-white flex items-center justify-center font-bold tracking-tight text-sm shadow-sm">
+            <div className="w-10 h-10 rounded-lg bg-ink-black text-paper-white flex items-center justify-center font-semibold tracking-tight text-sm">
               S
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-sm tracking-tight text-ink-black">
+                <span className="font-semibold text-sm tracking-tight text-ink-black">
                   Sedaya Property
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-warm-cream border border-sand-border text-stone-gray">
-                  <ShieldCheck className="w-3 h-3 text-forest" />
-                  <span>Akses Publik Eksekutif</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-warm-cream border border-sand-border text-stone-gray">
+                  <ShieldCheck className="w-3.5 h-3.5 text-forest" strokeWidth={1.5} />
+                  <span>Akses publik</span>
                 </span>
               </div>
               <p className="text-xs text-stone-gray">
-                Monitoring Aktivitas Harian Branding & Pemasaran
+                Monitoring aktivitas harian branding & pemasaran
               </p>
             </div>
           </div>
@@ -233,27 +232,27 @@ export default function PublicActivitiesPage() {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="btn-pill-ghost text-xs py-2 px-3.5"
+              className="btn-pill-ghost"
             >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Salin Link Publik</span>
+              <Share2 className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+              <span>Salin tautan</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportPdf}
               disabled={isExporting}
-              className="btn-pill-primary text-xs py-2 px-3.5 disabled:opacity-60"
+              className="btn-pill-terracotta disabled:opacity-60"
             >
-              <FileDown className="w-3.5 h-3.5" />
-              <span>{isExporting ? 'Memproses PDF...' : 'Export PDF Resmi'}</span>
+              <FileDown className="w-4 h-4" strokeWidth={1.5} />
+              <span>{isExporting ? 'Memproses PDF' : 'Ekspor PDF resmi'}</span>
             </button>
 
             <Link
               href="/login"
-              className="btn-pill-ghost text-xs py-2 px-3 text-stone-gray"
+              className="btn-pill-ghost text-stone-gray"
             >
-              Masuk Admin
+              Masuk admin
             </Link>
           </div>
         </div>
@@ -262,16 +261,15 @@ export default function PublicActivitiesPage() {
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 space-y-8 w-full">
         {/* Banner Direksi & Manajemen */}
-        <div className="rounded-2xl border border-sand-border bg-gradient-to-r from-warm-cream to-paper-white p-6 sm:p-8 space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-paper-white border border-sand-border text-ink-black shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-violet-pulse" />
-            <span>Laporan Real-Time Khusus Direksi & Manajemen</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink-black">
-            Rekapitulasi Aktivitas Harian Tim
+        <div className="rounded-xl border border-sand-border bg-paper-white p-6 sm:p-8 space-y-2">
+          <p className="text-xs font-medium text-ash-gray">
+            Laporan harian untuk direksi & manajemen
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink-black">
+            Rekapitulasi aktivitas harian tim
           </h1>
-          <p className="text-xs sm:text-sm text-stone-gray leading-relaxed max-w-3xl">
-            Transparansi penuh progres harian divisi pemasaran dan branding Sedaya Group. Data diperbarui secara real-time dari lapangan dan kantor pusat untuk peninjauan langsung tanpa hambatan login.
+          <p className="text-sm text-stone-gray leading-relaxed max-w-[65ch]">
+            Transparansi progres harian divisi pemasaran dan branding PT Sedaya Property untuk peninjauan langsung tanpa login.
           </p>
         </div>
 

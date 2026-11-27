@@ -158,7 +158,7 @@ export default function ActivitiesPage() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(`Gagal membuat PDF: ${err instanceof Error ? err.message : String(err)}`);
+      showToast(`Gagal membuat PDF: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsExporting(false);
     }
@@ -250,14 +250,14 @@ export default function ActivitiesPage() {
 
     const waUrl = `https://wa.me/?text=${encodeURIComponent(messageLines)}`;
     window.open(waUrl, '_blank');
-    showToast('Ringkasan disalin & membuka WhatsApp grup Daily Report!');
+    showToast('Ringkasan disalin dan membuka WhatsApp grup Daily Report');
   };
 
   const handleCopyPublicLink = () => {
     if (typeof window !== 'undefined') {
       const publicUrl = `${window.location.origin}/activities/public`;
       navigator.clipboard.writeText(publicUrl);
-      showToast('Tautan publik berhasil disalin ke clipboard! Siap dikirim ke WhatsApp grup Daily Report.');
+      showToast('Tautan publik disalin ke papan klip untuk WhatsApp grup Daily Report');
     }
   };
 

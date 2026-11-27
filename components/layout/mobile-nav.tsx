@@ -21,10 +21,12 @@ import {
   FileText,
   Settings,
   LogOut,
-  Sparkles,
+  PenTool,
   Palette,
-  Flame,
+  Tag,
   BookOpen,
+  UserCheck,
+  Compass,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { SedayaLogo } from '@/components/shared/sedaya-logo';
@@ -64,44 +66,47 @@ export function MobileNav() {
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
+    if (href === '/content' && pathname.startsWith('/content/studio')) return false;
     return pathname.startsWith(href);
   };
 
   const navItems = [
     { label: 'Ikhtisar', href: '/', icon: LayoutDashboard },
-    { label: 'Proyek & Unit', href: '/projects', icon: Building2 },
-    { label: 'Aktivitas Harian', href: '/activities', icon: CalendarCheck },
-    { label: 'Kalender Konten', href: '/content', icon: CalendarDays },
-    { label: 'Marketing Studio', href: '/content/studio', icon: Sparkles },
-    { label: 'Kampanye Promo', href: '/campaigns', icon: Flame },
-    { label: 'Brand Hub & Aset', href: '/brand-hub', icon: Palette },
-    { label: 'E-Katalog Publik', href: '/katalog', icon: BookOpen },
-    { label: 'Kanal & Insight', href: '/channels', icon: Share2 },
-    { label: 'Rencana Marketing', href: '/plans', icon: Target },
-    { label: 'Evaluasi Kinerja', href: '/evaluations', icon: FileSpreadsheet },
-    { label: 'Event & Pameran', href: '/offline/events', icon: CalendarClock },
-    { label: 'Dukungan Sales', href: '/offline/sales-support', icon: HelpCircle },
+    { label: 'Proyek & unit', href: '/projects', icon: Building2 },
+    { label: 'Prospek & KPR', href: '/leads', icon: UserCheck },
+    { label: 'Aktivitas harian', href: '/activities', icon: CalendarCheck },
+    { label: 'Kalender konten', href: '/content', icon: CalendarDays },
+    { label: 'Marketing studio', href: '/content/studio', icon: PenTool },
+    { label: 'Kampanye promo', href: '/campaigns', icon: Tag },
+    { label: 'Riset kompetitor', href: '/research', icon: Compass },
+    { label: 'Brand hub & aset', href: '/brand-hub', icon: Palette },
+    { label: 'E-Katalog publik', href: '/katalog', icon: BookOpen },
+    { label: 'Kanal digital', href: '/channels', icon: Share2 },
+    { label: 'Rencana marketing', href: '/plans', icon: Target },
+    { label: 'Evaluasi kinerja', href: '/evaluations', icon: FileSpreadsheet },
+    { label: 'Event & pameran', href: '/offline/events', icon: CalendarClock },
+    { label: 'Dukungan sales', href: '/offline/sales-support', icon: HelpCircle },
     { label: 'Sosialisasi', href: '/offline/sosialisasi', icon: Users },
-    { label: 'Materi / Baliho', href: '/offline/props', icon: Megaphone },
-    { label: 'Import Data', href: '/import', icon: UploadCloud },
+    { label: 'Materi & baliho', href: '/offline/props', icon: Megaphone },
+    { label: 'Import data', href: '/import', icon: UploadCloud },
     { label: 'Laporan PDF', href: '/reports', icon: FileText },
     { label: 'Pengaturan', href: '/settings', icon: Settings },
   ];
 
   return (
     <div className="md:hidden">
-      {/* Top Mobile Bar */}
+      {/* Top Mobile Bar (56px height) */}
       <header className="sticky top-0 z-40 bg-paper-white border-b border-sand-border px-4 h-14 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5 min-h-11">
-          <div className="w-8 h-8 rounded-lg bg-paper-white border border-sand-border flex items-center justify-center p-0.5 text-ink-black shrink-0 shadow-xs">
+          <div className="w-8 h-8 rounded-lg bg-warm-cream border border-sand-border flex items-center justify-center p-1 text-ink-black shrink-0">
             <SedayaLogo className="w-full h-full" />
           </div>
           <div>
-            <span className="font-bold text-sm tracking-tight text-ink-black block leading-none">
-              SEDAYA HQ
+            <span className="font-semibold text-sm tracking-tight text-ink-black block leading-none">
+              Sedaya HQ
             </span>
-            <span className="text-[11px] text-stone-gray font-medium block mt-0.5">
-              Marketing & Research Ops
+            <span className="text-xs text-ash-gray block mt-0.5 leading-none">
+              Marketing & Riset
             </span>
           </div>
         </Link>
@@ -112,9 +117,14 @@ export function MobileNav() {
             onClick={() => setIsOpen(!isOpen)}
             aria-expanded={isOpen}
             aria-label={isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-            className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl border border-sand-border text-ink-black bg-warm-cream hover:border-sand-hover transition-colors"
+            className="min-h-11 px-3 inline-flex items-center gap-1.5 rounded-lg border border-sand-border text-xs font-medium text-ink-black bg-warm-cream hover:border-sand-hover transition-colors"
           >
-            {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {isOpen ? (
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            ) : (
+              <Menu className="w-4 h-4" strokeWidth={1.5} />
+            )}
+            <span>{isOpen ? 'Tutup' : 'Menu'}</span>
           </button>
         </div>
       </header>
@@ -124,12 +134,12 @@ export function MobileNav() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Menu Navigasi Lengkap"
+          aria-label="Menu navigasi lengkap"
           className="fixed inset-0 top-14 z-50 bg-paper-white flex flex-col justify-between overflow-y-auto overscroll-contain p-4 pb-28"
         >
           <div className="space-y-1">
-            <p className="px-3 py-2 text-[11px] font-bold text-ash-gray uppercase tracking-[0.06em]">
-              Semua Modul Operasional
+            <p className="px-3 py-2 text-xs font-medium text-ash-gray">
+              Semua modul operasional
             </p>
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -139,13 +149,16 @@ export function MobileNav() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setIsOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-3 min-h-11 rounded-xl text-sm font-medium transition-colors border ${
+                  className={`flex items-center gap-3 px-3 min-h-11 rounded-lg text-sm transition-colors border ${
                     active
-                      ? 'bg-ink-black text-paper-white border-ink-black font-semibold'
+                      ? 'bg-warm-cream text-ink-black border-sand-border font-medium'
                       : 'text-stone-gray border-transparent hover:text-ink-black hover:bg-warm-cream'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${active ? 'text-terracotta' : 'text-ash-gray'}`}
+                    strokeWidth={1.5}
+                  />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -159,79 +172,79 @@ export function MobileNav() {
                 setIsOpen(false);
                 handleLogout();
               }}
-              className="w-full min-h-11 flex items-center justify-center gap-2 py-2.5 rounded-full border border-ember-border bg-ember-surface text-ember-orange font-semibold text-sm hover:opacity-90 transition-opacity"
+              className="w-full min-h-11 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-ember-border bg-ember-surface text-ember-orange font-medium text-sm hover:opacity-90 transition-opacity"
             >
-              <LogOut className="w-4 h-4" />
-              <span>Keluar Akun</span>
+              <LogOut className="w-4 h-4" strokeWidth={1.5} />
+              <span>Keluar akun</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* Fixed Bottom Navigation Dock (Max 5 Items per R-30, Min 48px Height per R-03) */}
+      {/* Fixed Bottom Navigation Dock (5 primary destinations, 48px+ touch target, safe area) */}
       <nav
-        aria-label="Navigasi Cepat Mobile"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-paper-white border-t border-sand-border grid grid-cols-5 px-1 py-1"
+        aria-label="Navigasi cepat mobile"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-paper-white border-t border-sand-border grid grid-cols-5 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
       >
         <Link
           href="/"
           onClick={() => setIsOpen(false)}
-          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-xl text-[11px] transition-colors ${
-            isActive('/') && pathname === '/'
-              ? 'text-ink-black font-bold bg-warm-cream'
-              : 'text-stone-gray font-medium'
+          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
+            pathname === '/'
+              ? 'text-terracotta font-medium bg-terracotta-surface'
+              : 'text-stone-gray'
           }`}
         >
-          <LayoutDashboard className="w-4 h-4" />
+          <LayoutDashboard className="w-4 h-4" strokeWidth={1.5} />
           <span>Ikhtisar</span>
         </Link>
         <Link
           href="/projects"
           onClick={() => setIsOpen(false)}
-          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-xl text-[11px] transition-colors ${
+          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
             isActive('/projects')
-              ? 'text-ink-black font-bold bg-warm-cream'
-              : 'text-stone-gray font-medium'
+              ? 'text-terracotta font-medium bg-terracotta-surface'
+              : 'text-stone-gray'
           }`}
         >
-          <Building2 className="w-4 h-4" />
+          <Building2 className="w-4 h-4" strokeWidth={1.5} />
           <span>Proyek</span>
+        </Link>
+        <Link
+          href="/leads"
+          onClick={() => setIsOpen(false)}
+          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
+            isActive('/leads')
+              ? 'text-terracotta font-medium bg-terracotta-surface'
+              : 'text-stone-gray'
+          }`}
+        >
+          <UserCheck className="w-4 h-4" strokeWidth={1.5} />
+          <span>Prospek</span>
         </Link>
         <Link
           href="/activities"
           onClick={() => setIsOpen(false)}
-          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-xl text-[11px] transition-colors ${
+          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
             isActive('/activities')
-              ? 'text-ink-black font-bold bg-warm-cream'
-              : 'text-stone-gray font-medium'
+              ? 'text-terracotta font-medium bg-terracotta-surface'
+              : 'text-stone-gray'
           }`}
         >
-          <CalendarCheck className="w-4 h-4" />
+          <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
           <span>Aktivitas</span>
-        </Link>
-        <Link
-          href="/content"
-          onClick={() => setIsOpen(false)}
-          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-xl text-[11px] transition-colors ${
-            isActive('/content')
-              ? 'text-ink-black font-bold bg-warm-cream'
-              : 'text-stone-gray font-medium'
-          }`}
-        >
-          <CalendarDays className="w-4 h-4" />
-          <span>Konten</span>
         </Link>
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
-          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-xl text-[11px] transition-colors ${
+          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
             isOpen
-              ? 'text-ink-black font-bold bg-warm-cream'
-              : 'text-stone-gray font-medium'
+              ? 'text-terracotta font-medium bg-terracotta-surface'
+              : 'text-stone-gray'
           }`}
         >
-          <Menu className="w-4 h-4" />
+          <Menu className="w-4 h-4" strokeWidth={1.5} />
           <span>Menu</span>
         </button>
       </nav>

@@ -3,23 +3,22 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { SedayaLogo } from '@/components/shared/sedaya-logo';
+import { INITIAL_PROJECTS, INITIAL_UNIT_SNAPSHOTS } from '@/lib/data/seed-data';
+import { usePersistentState, STORAGE_KEYS } from '@/lib/storage/persistence';
+import { UnitSnapshot } from '@/lib/types/database';
 import {
-  Building2,
   MapPin,
-  CheckCircle2,
   Phone,
   Calculator,
   Compass,
-  ArrowRight,
   ShieldCheck,
   Check,
-  Sparkles,
-  ExternalLink,
-  ChevronRight,
   Bed,
   Bath,
   Car,
   Maximize2,
+  X,
+  Copy,
 } from 'lucide-react';
 
 interface CatalogProject {
@@ -213,6 +212,58 @@ const CATALOG_PROJECTS: CatalogProject[] = [
 export default function PublicCatalogPage() {
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
   const [activeSimModalProject, setActiveSimModalProject] = useState<CatalogProject | null>(null);
+  const [simTenorYears, setSimTenorYears] = useState<10 | 15 | 20>(20);
+  const [simCurrentRent, setSimCurrentRent] = useState<number>(1200000);
+  const [simCroName, setSimCroName] = useState<string>('Tim Marketing Sedaya');
+  const [copiedSim, setCopiedSim] = useState(false);
+
+  const [allHousingSnapshots] = usePersistentState<Record<string, UnitSnapshot[]>>(
+    STORAGE_KEYS.HOUSING_SNAPSHOTS,
+    INITIAL_UNIT_SNAPSHOTS
+  );
+
+  const getLiveRemainingUnits = (slug: string): number | null => {
+    const project = INITIAL_PROJECTS.find((p) => p.slug === slug);
+    if (!project) return null;
+    const latest = (allHousingSnapshots[project.id] || [])[0];
+    return latest ? latest.belum_terjual : null;
+  };
+
+  const calculateMonthlyKpr = (priceIdr: number, tenorYears: number) => {
+    const dp = Math.round(priceIdr * 0.01);
+    const principal = priceIdr - dp;
+    const r = 0.05 / 12;
+    const n = tenorYears * 12;
+    const monthly = Math.round((principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+    return { dp, principal, monthly };
+  };
+
+  const handleCopySimSlip = (proj: CatalogProject) => {
+    const { dp, principal, monthly } = calculateMonthlyKpr(proj.priceStartIdr, simTenorYears);
+    const diff = simCurrentRent - monthly;
+    const slip = [
+      `*SIMULASI KPR SUBSIDI FLPP - ${proj.name.toUpperCase()}*`,
+      `Lokasi: ${proj.locationDetails}`,
+      `Tipe: ${proj.houseType} (${proj.landBuildingSize})`,
+      ``,
+      `Harga Rumah: ${formatIdr(proj.priceStartIdr)}`,
+      `Uang Muka (DP 1%): ${formatIdr(dp)} (Subsidi SBUM Rp 4.000.000)`,
+      `Plafond KPR (Bunga 5% flat): ${formatIdr(principal)}`,
+      `Estimasi Angsuran (${simTenorYears} Tahun): *${formatIdr(monthly)} / bulan*`,
+      diff > 0
+        ? `Lebih hemat ${formatIdr(diff)}/bulan dibanding sewa kontrakan ${formatIdr(simCurrentRent)}/bulan`
+        : `Perbandingan dengan kontrakan saat ini: ${formatIdr(simCurrentRent)}/bulan`,
+      ``,
+      `Konsultasi & Jadwal Survey: ${simCroName}`,
+      `PT Sedaya Property`,
+    ].join('\n');
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(slip);
+      setCopiedSim(true);
+      setTimeout(() => setCopiedSim(false), 2500);
+    }
+  };
 
   const filteredProjects = CATALOG_PROJECTS.filter((proj) => {
     if (selectedRegion !== 'all' && proj.region !== selectedRegion) return false;
@@ -239,69 +290,63 @@ export default function PublicCatalogPage() {
   return (
     <div className="min-h-dvh bg-warm-canvas text-ink-black flex flex-col font-sans">
       {/* Top Header Bar */}
-      <header className="sticky top-0 z-40 bg-paper-white/95 backdrop-blur-md border-b border-sand-border">
+      <header className="sticky top-0 z-40 bg-paper-white border-b border-sand-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-paper-white border border-sand-border flex items-center justify-center p-1 shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-lg bg-warm-cream border border-sand-border flex items-center justify-center p-1.5 shrink-0">
               <SedayaLogo className="w-full h-full text-ink-black" />
             </div>
             <div>
-              <span className="font-extrabold text-sm tracking-tight text-ink-black block leading-none">
-                SEDAYA PROPERTY
+              <span className="font-semibold text-sm tracking-tight text-ink-black block leading-none">
+                Sedaya Property
               </span>
-              <span className="text-[11px] text-stone-gray font-medium block mt-0.5">
-                Katalog Resmi Perumahan Subsidi • Medan & Deli Serdang
+              <span className="text-xs text-stone-gray block mt-1 leading-none">
+                Katalog resmi perumahan subsidi • Medan & Deli Serdang
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/public"
-              className="btn-pill-ghost text-xs py-2 px-3 text-stone-gray hover:text-ink-black"
-            >
-              <span>Portal Eksekutif</span>
+            <Link href="/public" className="btn-pill-ghost">
+              <span>Portal eksekutif</span>
             </Link>
-            <Link
-              href="/login"
-              className="btn-pill-terracotta text-xs py-2 px-3 shadow-2xs"
-            >
-              <span>Login Admin</span>
+            <Link href="/login" className="btn-pill-terracotta">
+              <span>Masuk admin</span>
             </Link>
           </div>
         </div>
       </header>
 
       {/* Hero Banner */}
-      <section className="bg-paper-white border-b border-sand-border py-10 sm:py-14">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-surface border border-forest-border text-xs font-bold text-forest">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>KPR Bersubsidi Pemerintah (FLPP) 2026 • Bunga 5% Flat Sampai Lunas</span>
+      <section className="bg-paper-white border-b border-sand-border py-10 sm:py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-4">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-forest">
+            <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+            <span>KPR Bersubsidi Pemerintah (FLPP) 2026 • Bunga 5% tetap sampai lunas</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-ink-black tracking-tight max-w-3xl mx-auto leading-tight">
-            Wujudkan Rumah Impian Keluarga Anda di Kawasan Strategis Sumatera Utara
+          <h1 className="text-2xl sm:text-4xl font-semibold text-ink-black tracking-tight max-w-3xl leading-[1.12]">
+            Pilihan rumah subsidi PT Sedaya Property di Medan, Deli Serdang, dan Binjai
           </h1>
 
-          <p className="text-xs sm:text-sm text-stone-gray max-w-2xl mx-auto leading-relaxed">
-            Dikelola resmi oleh <strong>PT Sedaya Property</strong>. Booking fee mulai Rp 1 Juta, gratis biaya proses akad, dan didampingi proses bank sampai terima kunci.
+          <p className="text-sm text-stone-gray max-w-[65ch] leading-relaxed">
+            Ketersediaan unit tersinkron langsung dengan data inventaris kantor pemasaran. Booking fee mulai Rp 1 juta dengan pendampingan berkas bank BTN dan BSI sampai akad.
           </p>
 
           {/* Region Tabs */}
-          <div className="pt-4 flex flex-wrap justify-center items-center gap-2">
+          <div className="pt-2 flex flex-wrap items-center gap-2">
             {regions.map((reg) => (
               <button
                 key={reg}
                 type="button"
                 onClick={() => setSelectedRegion(reg)}
-                className={`px-4 py-2 min-h-10 rounded-full text-xs font-bold transition-all border ${
+                className={`px-3.5 min-h-10 rounded-lg text-xs font-medium transition-colors border ${
                   selectedRegion === reg
-                    ? 'bg-ink-black text-paper-white border-ink-black shadow-xs'
-                    : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black hover:border-sand-hover'
+                    ? 'bg-ink-black text-paper-white border-ink-black'
+                    : 'bg-warm-cream text-stone-gray border-sand-border hover:text-ink-black hover:border-sand-hover'
                 }`}
               >
-                {reg === 'all' ? 'Semua Wilayah' : reg}
+                {reg === 'all' ? 'Semua wilayah' : reg}
               </button>
             ))}
           </div>
@@ -309,27 +354,36 @@ export default function PublicCatalogPage() {
       </section>
 
       {/* Main Catalog Cards Grid */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-          {filteredProjects.map((proj) => (
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1 space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {filteredProjects.map((proj) => {
+            const liveRemaining = getLiveRemainingUnits(proj.slug);
+            return (
             <div
               key={proj.id}
-              className="bento-card overflow-hidden flex flex-col justify-between transition-all group"
+              className="card-clay p-0 overflow-hidden flex flex-col justify-between group"
             >
-              {/* Card Header & Visual Badge */}
-              <div className="p-5 sm:p-6 space-y-4">
+              {/* Card Header & Live Stock Badge */}
+              <div className="p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-forest-surface text-forest inline-flex items-center gap-1">
-                      <MapPin className="w-3 h-3" />
-                      {proj.region}
-                    </span>
-                    <h2 className="text-xl font-bold text-ink-black mt-1.5 group-hover:text-forest transition-colors">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-warm-cream border border-sand-border text-stone-gray inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        {proj.region}
+                      </span>
+                      {liveRemaining !== null && (
+                        <span className="metric-mono text-xs font-medium px-2 py-0.5 rounded-md bg-forest-surface text-forest border border-forest-border">
+                          Sisa {liveRemaining} unit
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="text-xl font-semibold text-ink-black mt-2">
                       {proj.name}
                     </h2>
-                    <p className="text-xs text-stone-gray mt-0.5">{proj.locationDetails}</p>
+                    <p className="text-xs text-stone-gray mt-1">{proj.locationDetails}</p>
                   </div>
-                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-forest text-paper-white metric-mono">
+                  <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-warm-cream border border-sand-border text-ink-black metric-mono shrink-0">
                     {proj.houseType}
                   </span>
                 </div>
@@ -451,94 +505,169 @@ export default function PublicCatalogPage() {
                   href={proj.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full text-center text-[11px] font-semibold text-stone-gray hover:text-ink-black flex items-center justify-center gap-1 pt-1"
+                  className="w-full text-center text-xs font-medium text-stone-gray hover:text-ink-black flex items-center justify-center gap-1.5 pt-1"
                 >
-                  <Compass className="w-3 h-3 text-forest" />
-                  <span>Lihat Petunjuk Arah di Google Maps</span>
+                  <Compass className="w-3.5 h-3.5 text-stone-gray" strokeWidth={1.5} />
+                  <span>Lihat petunjuk arah di Google Maps</span>
                 </a>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </main>
 
-      {/* SIMULASI MODAL POPUP */}
-      {activeSimModalProject && (
-        <div className="fixed inset-0 z-50 bg-ink-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-paper-white border border-sand-border rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      {/* INTERACTIVE KPR FLPP SIMULATOR & WA SLIP EXPORTER */}
+      {activeSimModalProject && (() => {
+        const calc = calculateMonthlyKpr(activeSimModalProject.priceStartIdr, simTenorYears);
+        const rentDiff = simCurrentRent - calc.monthly;
+        return (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Simulasi angsuran KPR subsidi FLPP"
+          className="fixed inset-0 z-50 bg-ink-black/50 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveSimModalProject(null);
+          }}
+        >
+          <div className="bg-paper-white border border-sand-border rounded-2xl max-w-md w-full p-6 space-y-4 shadow-[0_12px_32px_rgba(24,23,21,0.14)]">
             <div className="flex items-start justify-between pb-3 border-b border-sand-border">
               <div>
-                <span className="text-[10px] font-bold text-forest uppercase tracking-wider block">
-                  Simulasi Angsuran Subsidi FLPP 2026
+                <span className="text-xs font-medium text-terracotta block">
+                  Simulasi KPR Subsidi FLPP (Bunga 5% Flat)
                 </span>
-                <h3 className="text-base font-bold text-ink-black mt-0.5">
+                <h3 className="text-base font-semibold text-ink-black mt-0.5">
                   {activeSimModalProject.name}
                 </h3>
               </div>
               <button
                 type="button"
+                aria-label="Tutup simulasi"
                 onClick={() => setActiveSimModalProject(null)}
-                className="text-stone-gray hover:text-ink-black text-sm font-bold p-1"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-stone-gray hover:text-ink-black hover:bg-warm-cream transition-colors"
               >
-                ✕
+                <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-xl bg-warm-cream border border-sand-border flex justify-between items-center">
-                <span className="text-stone-gray font-semibold">Harga Rumah:</span>
-                <span className="metric-mono font-bold text-ink-black">
-                  {formatIdr(activeSimModalProject.priceStartIdr)}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="p-3 rounded-lg bg-warm-cream border border-sand-border">
+                  <span className="text-ash-gray block">Harga unit</span>
+                  <span className="metric-mono text-sm font-medium text-ink-black mt-0.5 block">
+                    {formatIdr(activeSimModalProject.priceStartIdr)}
+                  </span>
+                </div>
+                <div className="p-3 rounded-lg bg-warm-cream border border-sand-border">
+                  <span className="text-ash-gray block">DP 1% / Plafond</span>
+                  <span className="metric-mono text-sm font-medium text-ink-black mt-0.5 block">
+                    {formatIdr(calc.dp)}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-medium text-stone-gray mb-1.5">
+                  Pilih tenor pinjaman
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {([10, 15, 20] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setSimTenorYears(t)}
+                      className={`min-h-10 rounded-lg border text-xs font-medium metric-mono transition-colors ${
+                        simTenorYears === t
+                          ? 'bg-ink-black text-paper-white border-ink-black'
+                          : 'bg-warm-cream text-stone-gray border-sand-border hover:text-ink-black'
+                      }`}
+                    >
+                      {t} tahun
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg bg-forest-surface border border-forest-border flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-medium text-forest block">
+                    Estimasi angsuran flat ({simTenorYears} thn)
+                  </span>
+                  <span className="text-xs text-stone-gray">Plafond {formatIdr(calc.principal)}</span>
+                </div>
+                <span className="metric-mono text-lg font-semibold text-forest">
+                  {formatIdr(calc.monthly)}
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-warm-cream border border-sand-border flex justify-between items-center">
-                <span className="text-stone-gray font-semibold">Uang Muka (DP 1%):</span>
-                <span className="metric-mono font-bold text-forest">Rp 1.660.000</span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label htmlFor="sim-rent" className="block text-xs text-stone-gray mb-1">
+                    Biaya kontrakan/bln (Rp)
+                  </label>
+                  <input
+                    id="sim-rent"
+                    type="number"
+                    step={100000}
+                    value={simCurrentRent}
+                    onChange={(e) => setSimCurrentRent(Number(e.target.value))}
+                    className="input-clay text-xs metric-mono"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="sim-cro" className="block text-xs text-stone-gray mb-1">
+                    Nama CRO pengirim
+                  </label>
+                  <input
+                    id="sim-cro"
+                    type="text"
+                    value={simCroName}
+                    onChange={(e) => setSimCroName(e.target.value)}
+                    className="input-clay text-xs"
+                  />
+                </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-warm-cream border border-sand-border flex justify-between items-center">
-                <span className="text-stone-gray font-semibold">Plafond KPR BTN/BSI:</span>
-                <span className="metric-mono font-bold text-ink-black">Rp 164.340.000</span>
-              </div>
-
-              <div className="space-y-1.5 pt-2">
-                <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                  Pilihan Tenor & Angsuran Tetap (Bunga 5% Flat):
-                </span>
-                <div className="p-2.5 rounded-lg bg-forest-surface border border-forest-border flex justify-between items-center">
-                  <span className="font-bold text-forest">Tenor 20 Tahun:</span>
-                  <span className="metric-mono font-bold text-forest">~Rp 1.050.000 / bulan</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-warm-canvas border border-sand-border flex justify-between items-center">
-                  <span className="font-semibold text-ink-black">Tenor 15 Tahun:</span>
-                  <span className="metric-mono font-bold text-ink-black">~Rp 1.290.000 / bulan</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-warm-canvas border border-sand-border flex justify-between items-center">
-                  <span className="font-semibold text-ink-black">Tenor 10 Tahun:</span>
-                  <span className="metric-mono font-bold text-ink-black">~Rp 1.740.000 / bulan</span>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed">
-                <strong>Catatan Promo:</strong> Biaya proses bank, AJB, BPHTB, dan asuransi disubsidi pengembang untuk pembelian bulan ini.
+              <div className="p-3 rounded-lg bg-warm-cream border border-sand-border text-xs text-stone-gray leading-relaxed">
+                {rentDiff > 0
+                  ? `Cicilan ini lebih hemat ${formatIdr(rentDiff)}/bulan dibanding biaya kontrakan Anda saat ini, dan unit menjadi hak milik.`
+                  : 'Angsuran flat 5% tidak naik mengikuti inflasi sewa tahunan.'}
               </div>
             </div>
 
-            <div className="pt-2 flex items-center gap-2">
+            <div className="pt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleCopySimSlip(activeSimModalProject)}
+                className="btn-pill-ghost min-h-11"
+              >
+                {copiedSim ? (
+                  <>
+                    <Check className="w-4 h-4 text-forest" strokeWidth={1.5} />
+                    <span>Slip disalin</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-stone-gray" strokeWidth={1.5} />
+                    <span>Salin slip WA</span>
+                  </>
+                )}
+              </button>
               <a
                 href={getWhatsAppLink(activeSimModalProject)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-pill-primary w-full py-2.5 text-xs text-center flex items-center justify-center gap-1.5 bg-forest text-paper-white hover:bg-forest-emerald"
+                className="btn-pill-terracotta min-h-11"
               >
-                <Phone className="w-3.5 h-3.5" />
-                <span>Konsultasikan Berkas via WA</span>
+                <Phone className="w-4 h-4" strokeWidth={1.5} />
+                <span>Hubungi WA</span>
               </a>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Footer */}
       <footer className="bg-paper-white border-t border-sand-border py-8 text-center text-xs text-stone-gray">
