@@ -314,8 +314,8 @@ export default function DashboardPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-ash-gray block">
-                    Monitoring Kanal Resmi
+                  <span className="text-xs font-medium text-stone-gray block">
+                    Monitoring kanal resmi
                   </span>
                   <h2 className="text-base font-bold text-ink-black mt-0.5">
                     {channelStats.total} Kanal Digital Sedaya
@@ -405,45 +405,61 @@ export default function DashboardPage() {
             <div className="overflow-x-auto flex-1">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-sand-border bg-paper-white text-ash-gray uppercase text-[10px] font-semibold">
-                    <th className="py-2.5 px-4">Proyek</th>
-                    <th className="py-2.5 px-3 text-right">Tersedia</th>
-                    <th className="py-2.5 px-3 text-right">Booking/SP3K</th>
-                    <th className="py-2.5 px-3 text-right">Terjual</th>
-                    <th className="py-2.5 px-4 text-right">Update</th>
+                  <tr className="border-b border-sand-border bg-paper-white text-stone-gray">
+                    <th className="py-3 px-4 font-semibold">Proyek</th>
+                    <th className="py-3 px-3 text-right font-semibold">Tersedia</th>
+                    <th className="py-3 px-3 text-right font-semibold">Booking / SP3K</th>
+                    <th className="py-3 px-3 text-right font-semibold">Realisasi terjual</th>
+                    <th className="py-3 px-4 text-right font-semibold">Update</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand-border">
-                  {portfolioRows.map((row) => (
-                    <tr key={row.project.id} className="hover:bg-warm-cream/40">
-                      <td className="py-2.5 px-4 font-bold text-ink-black">
-                        <Link
-                          href={`/projects/${row.project.slug}`}
-                          className="hover:text-terracotta inline-flex items-center gap-1.5"
-                        >
-                          <span>{row.project.name}</span>
-                          {row.unallocated !== 0 && (
-                            <AlertTriangle
-                              className="w-3.5 h-3.5 text-ember-orange shrink-0"
-                              aria-label={`${row.unallocated} unallocated`}
-                            />
-                          )}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 px-3 text-right metric-mono text-stone-gray">
-                        {row.available}
-                      </td>
-                      <td className="py-2.5 px-3 text-right metric-mono text-ink-black">
-                        {row.pipeline}
-                      </td>
-                      <td className="py-2.5 px-3 text-right metric-mono font-bold text-forest">
-                        {row.sold} / {row.project.total_units}
-                      </td>
-                      <td className="py-2.5 px-4 text-right metric-mono text-ash-gray">
-                        {row.siteplanUpdated}
-                      </td>
-                    </tr>
-                  ))}
+                  {portfolioRows.map((row) => {
+                    const soldPct =
+                      row.project.total_units > 0
+                        ? Math.min(100, Math.round((row.sold / row.project.total_units) * 100))
+                        : 0;
+                    return (
+                      <tr key={row.project.id} className="hover:bg-warm-cream/60 transition-colors">
+                        <td className="py-3 px-4 font-semibold text-ink-black">
+                          <Link
+                            href={`/projects/${row.project.slug}`}
+                            className="hover:text-terracotta inline-flex items-center gap-1.5"
+                          >
+                            <span>{row.project.name}</span>
+                            {row.unallocated !== 0 && (
+                              <AlertTriangle
+                                className="w-3.5 h-3.5 text-ember-orange shrink-0"
+                                aria-label={`${row.unallocated} unallocated`}
+                              />
+                            )}
+                          </Link>
+                        </td>
+                        <td className="py-3 px-3 text-right metric-mono text-stone-gray">
+                          {row.available}
+                        </td>
+                        <td className="py-3 px-3 text-right metric-mono text-ink-black">
+                          {row.pipeline}
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <div className="inline-flex flex-col items-end gap-1 min-w-[84px]">
+                            <span className="metric-mono font-semibold text-forest">
+                              {row.sold} / {row.project.total_units}
+                            </span>
+                            <div className="w-20 h-1.5 rounded-full bg-warm-cream overflow-hidden">
+                              <div
+                                className="h-full bg-forest rounded-full"
+                                style={{ width: `${soldPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right metric-mono text-ash-gray">
+                          {row.siteplanUpdated}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -580,14 +596,14 @@ export default function DashboardPage() {
               </Link>
               <Link
                 href="/reports"
-                className="bento-card p-4 hover:border-[#a03033] transition-colors flex flex-col justify-between gap-2 bg-[#faf1f1] border-[#e6c2c3]"
+                className="bento-card p-4 hover:border-terracotta transition-colors flex flex-col justify-between gap-2 bg-terracotta-surface border-terracotta-border"
               >
-                <FileText className="w-4 h-4 text-[#a03033]" />
+                <FileText className="w-4 h-4 text-terracotta" />
                 <div>
-                  <span className="text-xs font-bold text-[#a03033] block">
+                  <span className="text-xs font-bold text-terracotta block">
                     Weekly & Monthly PDF
                   </span>
-                  <span className="text-[11px] text-stone-gray">Format agency #a03033</span>
+                  <span className="text-[11px] text-stone-gray">Format agency Sedaya</span>
                 </div>
               </Link>
             </div>

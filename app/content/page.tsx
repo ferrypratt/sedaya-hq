@@ -374,11 +374,11 @@ export default function ContentDailyPage() {
             </div>
           </div>
 
-          <div className="inline-flex items-center p-1 bg-paper-white border border-sand-border rounded-full self-start lg:self-auto">
+          <div className="inline-flex items-center p-1 bg-paper-white border border-sand-border rounded-lg self-start lg:self-auto">
             <button
               type="button"
               onClick={() => setViewMode('ideas')}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-9 rounded-full text-xs font-bold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-9 rounded-md text-xs font-semibold transition-colors ${
                 viewMode === 'ideas'
                   ? 'bg-ink-black text-paper-white'
                   : 'text-stone-gray hover:text-ink-black'
@@ -390,7 +390,7 @@ export default function ContentDailyPage() {
             <button
               type="button"
               onClick={() => setViewMode('kanban')}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-9 rounded-full text-xs font-bold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-9 rounded-md text-xs font-semibold transition-colors ${
                 viewMode === 'kanban'
                   ? 'bg-ink-black text-paper-white'
                   : 'text-stone-gray hover:text-ink-black'
@@ -402,7 +402,7 @@ export default function ContentDailyPage() {
             <button
               type="button"
               onClick={() => setViewMode('calendar')}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-9 rounded-full text-xs font-bold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-9 rounded-md text-xs font-semibold transition-colors ${
                 viewMode === 'calendar'
                   ? 'bg-ink-black text-paper-white'
                   : 'text-stone-gray hover:text-ink-black'

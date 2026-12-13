@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/modal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/state-blocks';
 import { INITIAL_LEADS } from '@/lib/data/seed-leads';
-import { INITIAL_PROJECTS } from '@/lib/data/seed-data';
+import { INITIAL_PROJECTS, SEDAYA_CRO_SALES } from '@/lib/data/seed-data';
 import { INITIAL_CHANNELS } from '@/lib/data/seed-channels';
 import {
   usePersistentState,
@@ -123,7 +123,7 @@ export default function LeadsPage() {
     source: 'instagram' as LeadSource,
     channel_id: INITIAL_CHANNELS[0]?.id || '',
     stage: 'lead_masuk' as LeadStage,
-    cro_name: 'Ferry Pratama',
+    cro_name: SEDAYA_CRO_SALES[0],
     bank_target: 'BTN' as 'BTN' | 'BSI' | 'Bank Sumut' | 'Mandiri' | 'Cash',
     estimated_income_idr: 4500000,
     next_followup_date: '',
@@ -830,16 +830,27 @@ export default function LeadsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-stone-gray mb-1">
-                  Nama CRO penanggung jawab
+                <label htmlFor="lead-cro" className="block text-xs font-medium text-stone-gray mb-1">
+                  CRO / Sales penanggung jawab
                 </label>
-                <input
-                  type="text"
+                <select
+                  id="lead-cro"
                   required
                   value={formData.cro_name}
                   onChange={(e) => setFormData({ ...formData, cro_name: e.target.value })}
                   className="input-clay text-xs"
-                />
+                >
+                  <optgroup label="Tim CRO / Sales Sedaya">
+                    {SEDAYA_CRO_SALES.map((cro) => (
+                      <option key={cro} value={cro}>
+                        {cro}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Lainnya">
+                    <option value="Direct Marketing">Direct Marketing (Belum assign CRO)</option>
+                  </optgroup>
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-stone-gray mb-1">

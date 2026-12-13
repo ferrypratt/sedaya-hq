@@ -260,11 +260,11 @@ export default function ChannelsPage() {
           description="Pantau dan perbarui performa harian atau mingguan Instagram, TikTok, YouTube, Website, dan Google Maps seluruh proyek Sedaya Property."
           actions={
             <>
-              <div className="inline-flex items-center p-1 bg-warm-cream border border-sand-border rounded-full">
+              <div className="inline-flex items-center p-1 bg-warm-cream border border-sand-border rounded-lg">
                 <button
                   type="button"
                   onClick={() => setViewMode('grouped')}
-                  className={`inline-flex items-center gap-1.5 px-3 min-h-9 rounded-full text-xs font-bold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-9 rounded-md text-xs font-semibold transition-colors ${
                     viewMode === 'grouped'
                       ? 'bg-ink-black text-paper-white'
                       : 'text-stone-gray hover:text-ink-black'
@@ -276,7 +276,7 @@ export default function ChannelsPage() {
                 <button
                   type="button"
                   onClick={() => setViewMode('table')}
-                  className={`inline-flex items-center gap-1.5 px-3 min-h-9 rounded-full text-xs font-bold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-9 rounded-md text-xs font-semibold transition-colors ${
                     viewMode === 'table'
                       ? 'bg-ink-black text-paper-white'
                       : 'text-stone-gray hover:text-ink-black'
@@ -304,10 +304,10 @@ export default function ChannelsPage() {
             <button
               type="button"
               onClick={() => setPlatformFilter('all')}
-              className={`inline-flex items-center gap-2 px-3.5 min-h-10 rounded-full text-xs font-bold transition-colors ${
+              className={`inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg text-xs font-semibold transition-colors border ${
                 platformFilter === 'all'
-                  ? 'bg-ink-black text-paper-white'
-                  : 'bg-paper-white text-stone-gray border border-sand-border hover:text-ink-black'
+                  ? 'bg-ink-black text-paper-white border-ink-black'
+                  : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black'
               }`}
             >
               <span>Semua Platform</span>
@@ -321,10 +321,10 @@ export default function ChannelsPage() {
                   key={plt}
                   type="button"
                   onClick={() => setPlatformFilter(isSelected ? 'all' : plt)}
-                  className={`inline-flex items-center gap-2 px-3.5 min-h-10 rounded-full text-xs font-bold transition-colors ${
+                  className={`inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg text-xs font-semibold transition-colors border ${
                     isSelected
-                      ? 'bg-ink-black text-paper-white'
-                      : 'bg-paper-white text-stone-gray border border-sand-border hover:text-ink-black'
+                      ? 'bg-ink-black text-paper-white border-ink-black'
+                      : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black'
                   }`}
                 >
                   {getPlatformIcon(plt, 'w-3.5 h-3.5')}
@@ -336,7 +336,7 @@ export default function ChannelsPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="channel-kind-select" className="text-xs font-bold text-stone-gray uppercase tracking-wider">
+            <label htmlFor="channel-kind-select" className="text-xs font-medium text-stone-gray">
               Kategori:
             </label>
             <select
@@ -401,7 +401,7 @@ export default function ChannelsPage() {
                             <button
                               type="button"
                               onClick={() => openQuickUpdate(channel.id)}
-                              className="text-[11px] font-bold text-terracotta bg-terracotta-surface px-2.5 py-1 rounded-full border border-terracotta-border hover:bg-terracotta hover:text-paper-white transition-colors shrink-0"
+                              className="text-[11px] font-semibold text-terracotta bg-terracotta-surface px-2.5 py-1 rounded-lg border border-terracotta-border hover:bg-terracotta hover:text-paper-white transition-colors shrink-0"
                             >
                               + Update
                             </button>
@@ -469,7 +469,7 @@ export default function ChannelsPage() {
 
                           <Link
                             href={`/channels/${channel.id}`}
-                            className="inline-flex items-center gap-1 px-3.5 min-h-9 text-xs font-bold text-paper-white bg-ink-black rounded-full hover:bg-charcoal transition-colors"
+                            className="inline-flex items-center gap-1 px-3.5 min-h-9 text-xs font-semibold text-paper-white bg-ink-black rounded-lg hover:bg-slate-gray transition-colors"
                           >
                             <span>Detail Metrik</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -483,10 +483,10 @@ export default function ChannelsPage() {
             ))}
           </div>
         ) : (
-          <div className="card-clay overflow-hidden">
+          <div className="card-clay p-0 overflow-hidden">
             <div className="p-5 border-b border-sand-border flex items-center justify-between">
               <div>
-                <h2 className="text-base font-extrabold text-ink-black tracking-tight">
+                <h2 className="text-base font-bold text-ink-black tracking-tight">
                   Tabel Master Kanal Digital ({filteredChannels.length} Kanal)
                 </h2>
                 <p className="text-xs text-stone-gray mt-0.5">
@@ -498,13 +498,13 @@ export default function ChannelsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-sand-border bg-warm-cream text-stone-gray uppercase tracking-wider">
-                    <th className="py-3 px-4 font-bold">Nama Kanal</th>
-                    <th className="py-3 px-4 font-bold">Platform</th>
-                    <th className="py-3 px-4 font-bold">Kategori</th>
-                    <th className="py-3 px-4 font-bold">Handle / Domain</th>
-                    <th className="py-3 px-4 font-bold text-right">Metrik Terkini</th>
-                    <th className="py-3 px-4 font-bold text-right">Aksi</th>
+                  <tr className="border-b border-sand-border bg-warm-cream text-stone-gray">
+                    <th className="py-3 px-4 font-semibold">Nama kanal</th>
+                    <th className="py-3 px-4 font-semibold">Platform</th>
+                    <th className="py-3 px-4 font-semibold">Kategori</th>
+                    <th className="py-3 px-4 font-semibold">Handle / Domain</th>
+                    <th className="py-3 px-4 font-semibold text-right">Metrik terkini</th>
+                    <th className="py-3 px-4 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand-border/70">

@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Modal } from '@/components/ui/modal';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/state-blocks';
-import { INITIAL_PROJECTS } from '@/lib/data/seed-data';
+import { INITIAL_PROJECTS, SEDAYA_CRO_SALES } from '@/lib/data/seed-data';
 import { INITIAL_CHANNELS } from '@/lib/data/seed-channels';
 import { NupRecord, NupStatus, NupRefundType } from '@/lib/types/database';
 import { getClientTodayString } from '@/lib/utils/date-utils';
@@ -81,6 +81,7 @@ export default function NupPage() {
   const [records, setRecords] = usePersistentState<NupRecord[]>(STORAGE_KEYS.NUP_RECORDS, []);
   const [projectFilter, setProjectFilter] = useState<'all' | string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | NupStatus>('all');
+  const [croFilter, setCroFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -101,7 +102,7 @@ export default function NupPage() {
     refund_type: 'refundable' as NupRefundType,
     source_channel_id: INITIAL_CHANNELS[1]?.id || '',
     source_label: 'Instagram @sedaya_grandsevilla',
-    pic_name: 'Ferry Pratama',
+    pic_name: SEDAYA_CRO_SALES[0],
     status: 'terdaftar' as NupStatus,
     notes: '',
   });
@@ -133,7 +134,7 @@ export default function NupPage() {
       refund_type: 'refundable',
       source_channel_id: INITIAL_CHANNELS[1]?.id || '',
       source_label: 'Instagram @sedaya_grandsevilla',
-      pic_name: 'Ferry Pratama',
+      pic_name: SEDAYA_CRO_SALES[0],
       status: 'terdaftar',
       notes: '',
     });
@@ -271,11 +272,13 @@ export default function NupPage() {
       .filter((r) => {
         if (projectFilter !== 'all' && r.project_id !== projectFilter) return false;
         if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+        if (croFilter !== 'all' && r.pic_name !== croFilter) return false;
         if (q) {
           return (
             r.nup_number.toLowerCase().includes(q) ||
             r.buyer_name.toLowerCase().includes(q) ||
             r.phone.toLowerCase().includes(q) ||
+            r.pic_name.toLowerCase().includes(q) ||
             r.source_label.toLowerCase().includes(q) ||
             (r.preferred_block_or_type || '').toLowerCase().includes(q)
           );
@@ -283,7 +286,7 @@ export default function NupPage() {
         return true;
       })
       .sort((a, b) => b.registration_date.localeCompare(a.registration_date));
-  }, [records, projectFilter, statusFilter, searchQuery]);
+  }, [records, projectFilter, statusFilter, croFilter, searchQuery]);
 
   const kpis = useMemo(() => {
     const activeSet = records.filter((r) => r.status !== 'refund_batal');
@@ -461,10 +464,10 @@ export default function NupPage() {
             <button
               type="button"
               onClick={() => setProjectFilter('all')}
-              className={`px-3.5 min-h-10 rounded-full text-xs font-semibold transition-colors ${
+              className={`px-3.5 min-h-10 rounded-lg text-xs font-semibold transition-colors border ${
                 projectFilter === 'all'
-                  ? 'bg-ink-black text-paper-white'
-                  : 'bg-paper-white text-stone-gray border border-sand-border hover:text-ink-black'
+                  ? 'bg-ink-black text-paper-white border-ink-black'
+                  : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black'
               }`}
             >
               Semua Tahap ({records.length})
@@ -474,10 +477,10 @@ export default function NupPage() {
                 key={proj.id}
                 type="button"
                 onClick={() => setProjectFilter(proj.id)}
-                className={`px-3.5 min-h-10 rounded-full text-xs font-semibold transition-colors ${
+                className={`px-3.5 min-h-10 rounded-lg text-xs font-semibold transition-colors border ${
                   projectFilter === proj.id
-                    ? 'bg-ink-black text-paper-white'
-                    : 'bg-paper-white text-stone-gray border border-sand-border hover:text-ink-black'
+                    ? 'bg-ink-black text-paper-white border-ink-black'
+                    : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black'
                 }`}
               >
                 {proj.name} ({records.filter((r) => r.project_id === proj.id).length})
@@ -486,16 +489,31 @@ export default function NupPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-ash-gray absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-ash-gray absolute left-3 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nomor NUP, nama, WA..."
-                className="pl-8 pr-3 min-h-10 rounded-lg bg-paper-white border border-sand-border text-xs text-ink-black w-56 focus-visible:outline-2 focus-visible:outline-terracotta"
+                placeholder="Cari nomor NUP, nama, CRO..."
+                className="input-clay pl-9 pr-3 min-h-10 text-xs w-52"
               />
             </div>
+
+            <select
+              value={croFilter}
+              onChange={(e) => setCroFilter(e.target.value)}
+              aria-label="Filter CRO atau Sales"
+              className="min-h-10 px-3 rounded-lg bg-paper-white border border-sand-border text-xs font-medium text-ink-black"
+            >
+              <option value="all">Semua CRO / Sales</option>
+              {SEDAYA_CRO_SALES.map((cro) => (
+                <option key={cro} value={cro}>
+                  {cro}
+                </option>
+              ))}
+              <option value="Direct Marketing">Direct Marketing</option>
+            </select>
 
             <select
               value={statusFilter}
@@ -535,14 +553,14 @@ export default function NupPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-sand-border bg-warm-cream text-stone-gray uppercase tracking-wider">
-                    <th className="py-3 px-4 font-bold">No. NUP & Tanggal</th>
-                    <th className="py-3 px-4 font-bold">Proyek</th>
-                    <th className="py-3 px-4 font-bold">Pemesan & WA</th>
-                    <th className="py-3 px-4 font-bold">Minat / Sumber</th>
-                    <th className="py-3 px-4 font-bold text-right">Nominal NUP</th>
-                    <th className="py-3 px-4 font-bold">Status</th>
-                    <th className="py-3 px-4 font-bold text-right">Aksi</th>
+                  <tr className="border-b border-sand-border bg-warm-cream text-stone-gray">
+                    <th className="py-3 px-4 font-semibold">No. NUP & Tanggal</th>
+                    <th className="py-3 px-4 font-semibold">Proyek & CRO / Sales</th>
+                    <th className="py-3 px-4 font-semibold">Pemesan & WA</th>
+                    <th className="py-3 px-4 font-semibold">Minat & Sumber</th>
+                    <th className="py-3 px-4 font-semibold text-right">Nominal NUP</th>
+                    <th className="py-3 px-4 font-semibold">Status</th>
+                    <th className="py-3 px-4 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand-border/70">
@@ -560,7 +578,7 @@ export default function NupPage() {
                         <td className="py-3 px-4 whitespace-nowrap font-semibold text-ink-black">
                           {projName}
                           <div className="text-[11px] font-normal text-stone-gray mt-0.5">
-                            PIC: {rec.pic_name}
+                            CRO: {rec.pic_name}
                           </div>
                         </td>
                         <td className="py-3 px-4">
@@ -777,18 +795,38 @@ export default function NupPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-ink-black mb-1">PIC / CRO / Marketing</label>
-                <input
-                  type="text"
+                <label htmlFor="nup-cro" className="block text-xs font-semibold text-ink-black mb-1">
+                  CRO / Sales
+                </label>
+                <select
+                  id="nup-cro"
                   value={formData.pic_name}
                   onChange={(e) => setFormData({ ...formData, pic_name: e.target.value })}
-                  placeholder="Nama PIC"
                   className="input-clay text-xs"
-                />
+                >
+                  <optgroup label="Tim CRO / Sales Sedaya">
+                    {SEDAYA_CRO_SALES.map((cro) => (
+                      <option key={cro} value={cro}>
+                        {cro}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Lainnya">
+                    <option value="Direct Marketing">Direct Marketing (Tanpa CRO)</option>
+                  </optgroup>
+                  {formData.pic_name &&
+                    !SEDAYA_CRO_SALES.includes(formData.pic_name) &&
+                    formData.pic_name !== 'Direct Marketing' && (
+                      <option value={formData.pic_name}>{formData.pic_name}</option>
+                    )}
+                </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-ink-black mb-1">Status NUP</label>
+                <label htmlFor="nup-status" className="block text-xs font-semibold text-ink-black mb-1">
+                  Status NUP
+                </label>
                 <select
+                  id="nup-status"
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value as NupStatus })}
                   className="input-clay text-xs"

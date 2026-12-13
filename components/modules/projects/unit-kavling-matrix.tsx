@@ -13,6 +13,7 @@ import {
   appendAuditLog,
 } from '@/lib/storage/persistence';
 import { Modal } from '@/components/ui/modal';
+import { SEDAYA_CRO_SALES } from '@/lib/data/seed-data';
 import { getClientTodayString } from '@/lib/utils/date-utils';
 import { CheckCircle2, AlertTriangle, RefreshCw, Search } from 'lucide-react';
 
@@ -419,16 +420,24 @@ export function UnitKavlingMatrix({
 
             <div>
               <label htmlFor="kavling-cro" className="block text-xs font-medium text-stone-gray mb-1">
-                CRO / sales penanggung jawab
+                CRO / Sales penanggung jawab
               </label>
-              <input
+              <select
                 id="kavling-cro"
-                type="text"
                 value={editForm.cro_name}
                 onChange={(e) => setEditForm({ ...editForm, cro_name: e.target.value })}
-                placeholder="Contoh: Budi Hartono"
                 className="input-clay text-xs"
-              />
+              >
+                <option value="">Belum ditugaskan</option>
+                {SEDAYA_CRO_SALES.map((cro) => (
+                  <option key={cro} value={cro}>
+                    {cro}
+                  </option>
+                ))}
+                {editForm.cro_name && !SEDAYA_CRO_SALES.includes(editForm.cro_name) && (
+                  <option value={editForm.cro_name}>{editForm.cro_name}</option>
+                )}
+              </select>
             </div>
           </div>
 

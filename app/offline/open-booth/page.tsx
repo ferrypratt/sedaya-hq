@@ -16,6 +16,7 @@ import {
   STORAGE_KEYS,
   generateUUID,
   appendAuditLog,
+  deleteFromCloud,
 } from '@/lib/storage/persistence';
 import {
   Store,
@@ -194,6 +195,13 @@ export default function OpenBoothPage() {
   const handleConfirmDelete = () => {
     if (!deleteTarget) return;
     setBooths((prev) => prev.filter((b) => b.id !== deleteTarget.id));
+    void deleteFromCloud(STORAGE_KEYS.OPEN_BOOTH, deleteTarget.id);
+    appendAuditLog(
+      'Tim Marketing',
+      'Offline: Open Booth',
+      'Hapus jadwal booth',
+      `${deleteTarget.location} (${deleteTarget.booth_date})`
+    );
     setDeleteTarget(null);
   };
 
@@ -330,10 +338,10 @@ export default function OpenBoothPage() {
           <button
             type="button"
             onClick={() => setStatusFilter('all')}
-            className={`px-3.5 min-h-9 rounded-full text-xs font-semibold transition-colors ${
+            className={`px-3.5 min-h-9 rounded-lg text-xs font-semibold transition-colors border ${
               statusFilter === 'all'
-                ? 'bg-ink-black text-paper-white'
-                : 'bg-paper-white border border-sand-border text-stone-gray hover:text-ink-black'
+                ? 'bg-ink-black text-paper-white border-ink-black'
+                : 'bg-paper-white border-sand-border text-stone-gray hover:text-ink-black'
             }`}
           >
             Semua ({booths.length})
@@ -343,10 +351,10 @@ export default function OpenBoothPage() {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3.5 min-h-9 rounded-full text-xs font-semibold transition-colors ${
+              className={`px-3.5 min-h-9 rounded-lg text-xs font-semibold transition-colors border ${
                 statusFilter === st
-                  ? 'bg-ink-black text-paper-white'
-                  : 'bg-paper-white border border-sand-border text-stone-gray hover:text-ink-black'
+                  ? 'bg-ink-black text-paper-white border-ink-black'
+                  : 'bg-paper-white border-sand-border text-stone-gray hover:text-ink-black'
               }`}
             >
               {BOOTH_STATUS_META[st].label} ({booths.filter((b) => b.status === st).length})
@@ -376,16 +384,16 @@ export default function OpenBoothPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-sand-border bg-warm-cream text-stone-gray uppercase tracking-wider">
-                    <th className="py-3 px-4 font-bold">Tanggal & Shift</th>
-                    <th className="py-3 px-4 font-bold">Lokasi & Proyek</th>
-                    <th className="py-3 px-4 font-bold">Tim Jaga</th>
-                    <th className="py-3 px-4 font-bold text-right">Pengunjung</th>
-                    <th className="py-3 px-4 font-bold text-right">Brosur</th>
-                    <th className="py-3 px-4 font-bold text-right">Leads</th>
-                    <th className="py-3 px-4 font-bold text-right">NUP/Book</th>
-                    <th className="py-3 px-4 font-bold">Status</th>
-                    <th className="py-3 px-4 font-bold text-right">Aksi</th>
+                  <tr className="border-b border-sand-border bg-warm-cream text-stone-gray">
+                    <th className="py-3 px-4 font-semibold">Tanggal & Shift</th>
+                    <th className="py-3 px-4 font-semibold">Lokasi & Proyek</th>
+                    <th className="py-3 px-4 font-semibold">Tim Jaga</th>
+                    <th className="py-3 px-4 font-semibold text-right">Pengunjung</th>
+                    <th className="py-3 px-4 font-semibold text-right">Brosur</th>
+                    <th className="py-3 px-4 font-semibold text-right">Leads</th>
+                    <th className="py-3 px-4 font-semibold text-right">NUP / Book</th>
+                    <th className="py-3 px-4 font-semibold">Status</th>
+                    <th className="py-3 px-4 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sand-border/70">

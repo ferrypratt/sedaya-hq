@@ -4,20 +4,28 @@ import { useState, useEffect } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
 import { Modal } from '@/components/ui/modal';
-import { getCurrentWeekRange, getClientTodayString } from '@/lib/utils/date-utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { getCurrentWeekRange } from '@/lib/utils/date-utils';
 import { OfflineNavTabs } from '@/components/modules/offline/offline-nav-tabs';
 import { INITIAL_SOSIALISASI_ASSISTS } from '@/lib/data/seed-offline';
 import { INITIAL_PROJECTS, INITIAL_PROFILES } from '@/lib/data/seed-data';
-import { usePersistentState, STORAGE_KEYS, generateUUID } from '@/lib/storage/persistence';
+import {
+  usePersistentState,
+  STORAGE_KEYS,
+  generateUUID,
+  deleteFromCloud,
+  appendAuditLog,
+} from '@/lib/storage/persistence';
 import { SosialisasiAssist } from '@/lib/types/database';
 import {
   Users,
-  PlusCircle,
+  Plus,
   Calendar,
   MapPin,
   Building2,
   ExternalLink,
   CheckCircle2,
+  Trash2,
 } from 'lucide-react';
 
 export default function SosialisasiPage() {
@@ -26,6 +34,20 @@ export default function SosialisasiPage() {
     INITIAL_SOSIALISASI_ASSISTS
   );
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<SosialisasiAssist | null>(null);
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    setAssists((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+    void deleteFromCloud(STORAGE_KEYS.SOSIALISASI, deleteTarget.id);
+    appendAuditLog(
+      'Tim Marketing',
+      'Offline: Sosialisasi',
+      'Hapus sosialisasi',
+      `${deleteTarget.institution} (${deleteTarget.activity_date})`
+    );
+    setDeleteTarget(null);
+  };
 
   const [formData, setFormData] = useState({
     institution: '',
@@ -92,49 +114,49 @@ export default function SosialisasiPage() {
 
   return (
     <AppShell>
-      <div className="space-y-8 max-w-7xl mx-auto pb-12">
-        <OfflineNavTabs />
-
+      <div className="space-y-6 max-w-7xl mx-auto pb-12">
         <PageHeader
-          eyebrow="Offline Marketing • Outreach Lembaga & Komunitas"
           title="Sosialisasi"
+          meta={<span className="metric-mono">{totalActivities} kegiatan</span>}
           description="Pendampingan dan edukasi KPR subsidi ke serikat pekerja pabrik, kantor dinas pemerintah, koperasi, dan komunitas."
           actions={
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="btn-pill-primary text-xs"
+              className="btn-pill-terracotta text-xs"
             >
-              <PlusCircle className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>Catat Sosialisasi Baru</span>
             </button>
           }
         />
 
+        <OfflineNavTabs />
+
         {/* Compact Field Operations Ledger Bar */}
         <div className="card-cream p-5 flex flex-wrap items-center gap-6">
           <div>
-            <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-              Total Kegiatan Sosialisasi
+            <span className="text-xs font-medium text-stone-gray block">
+              Total kegiatan sosialisasi
             </span>
-            <span className="text-2xl font-black text-ink-black metric-mono">{totalActivities}</span>
-            <span className="text-xs text-stone-gray ml-2">Instansi & serikat pekerja</span>
+            <span className="text-2xl font-bold text-ink-black metric-mono">{totalActivities}</span>
+            <span className="text-xs text-stone-gray ml-2">Instansi & komunitas</span>
           </div>
           <div className="h-8 w-px bg-sand-border hidden sm:block" />
           <div>
-            <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-              Total Estimasi Peserta
+            <span className="text-xs font-medium text-stone-gray block">
+              Estimasi peserta
             </span>
-            <span className="text-2xl font-black text-ink-black metric-mono">{totalAttendeesExpected}</span>
+            <span className="text-2xl font-bold text-ink-black metric-mono">{totalAttendeesExpected}</span>
             <span className="text-xs text-stone-gray ml-2">Target audiens</span>
           </div>
           <div className="h-8 w-px bg-sand-border hidden sm:block" />
           <div>
-            <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-              Realisasi Kehadiran Peserta
+            <span className="text-xs font-medium text-stone-gray block">
+              Realisasi kehadiran
             </span>
-            <span className="text-2xl font-black text-forest-emerald metric-mono">{totalAttendeesActual}</span>
-            <span className="text-xs text-stone-gray ml-2">Peserta aktif hadir</span>
+            <span className="text-2xl font-bold text-forest-emerald metric-mono">{totalAttendeesActual}</span>
+            <span className="text-xs text-stone-gray ml-2">Peserta hadir</span>
           </div>
         </div>
 
@@ -235,14 +257,25 @@ export default function SosialisasiPage() {
                     </div>
                   </div>
 
-                  <div className="bg-warm-cream border border-sand-border rounded-xl p-3 text-center shrink-0 w-36">
-                    <span className="text-[10px] font-bold text-stone-gray uppercase block">Kehadiran</span>
-                    <div className="text-xl font-black text-ink-black metric-mono mt-0.5">
-                      {assist.actual_attendees > 0 ? assist.actual_attendees : '-'}
+                  <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-2 shrink-0">
+                    <div className="bg-warm-cream border border-sand-border rounded-xl p-3 text-center w-36">
+                      <span className="text-[11px] font-medium text-stone-gray block">Kehadiran</span>
+                      <div className="text-xl font-bold text-ink-black metric-mono mt-0.5">
+                        {assist.actual_attendees > 0 ? assist.actual_attendees : '-'}
+                      </div>
+                      <span className="text-[11px] text-stone-gray block mt-0.5 metric-mono">
+                        Target: {assist.expected_attendees} org
+                      </span>
                     </div>
-                    <span className="text-[10px] text-stone-gray block mt-0.5 metric-mono">
-                      Target: {assist.expected_attendees} org
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(assist)}
+                      aria-label={`Hapus sosialisasi ${assist.institution}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-gray hover:text-ember-orange hover:bg-ember-surface transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Hapus</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -379,6 +412,20 @@ export default function SosialisasiPage() {
             </div>
           </form>
         </Modal>
+
+        <ConfirmDialog
+          open={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+          title="Hapus Kegiatan Sosialisasi"
+          description={
+            deleteTarget
+              ? `Hapus agenda sosialisasi di "${deleteTarget.institution}" (${deleteTarget.activity_date}) secara permanen?`
+              : ''
+          }
+          confirmLabel="Ya, Hapus"
+          tone="danger"
+        />
       </div>
     </AppShell>
   );

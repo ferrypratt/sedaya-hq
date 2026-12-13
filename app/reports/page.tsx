@@ -384,9 +384,9 @@ export default function ReportsPage() {
                 <button
                   type="button"
                   onClick={handleSetCurrentWeek}
-                  className={`min-h-10 rounded-xl text-xs font-bold border transition-colors ${
+                  className={`min-h-10 rounded-lg text-xs font-semibold border transition-colors ${
                     reportType === 'weekly'
-                      ? 'bg-[#a03033] text-paper-white border-[#a03033]'
+                      ? 'bg-terracotta text-paper-white border-terracotta'
                       : 'bg-paper-white text-ink-black border-sand-border hover:border-ink-black'
                   }`}
                 >
@@ -395,9 +395,9 @@ export default function ReportsPage() {
                 <button
                   type="button"
                   onClick={handleSetCurrentMonth}
-                  className={`min-h-10 rounded-xl text-xs font-bold border transition-colors ${
+                  className={`min-h-10 rounded-lg text-xs font-semibold border transition-colors ${
                     reportType === 'monthly'
-                      ? 'bg-[#a03033] text-paper-white border-[#a03033]'
+                      ? 'bg-terracotta text-paper-white border-terracotta'
                       : 'bg-paper-white text-ink-black border-sand-border hover:border-ink-black'
                   }`}
                 >
@@ -407,8 +407,8 @@ export default function ReportsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-stone-gray uppercase mb-1">
-                    Mulai
+                  <label className="block text-xs font-medium text-stone-gray mb-1">
+                    Tanggal mulai
                   </label>
                   <input
                     type="date"
@@ -418,8 +418,8 @@ export default function ReportsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-stone-gray uppercase mb-1">
-                    Selesai
+                  <label className="block text-xs font-medium text-stone-gray mb-1">
+                    Tanggal selesai
                   </label>
                   <input
                     type="date"
@@ -435,7 +435,7 @@ export default function ReportsPage() {
               <div>
                 <h2 className="text-sm font-bold text-ink-black">2. Pilih Seksi Dokumen PDF (8 Blok)</h2>
                 <p className="text-xs text-stone-gray mt-0.5">
-                  Skema warna Sedaya <span className="metric-mono font-bold text-[#a03033]">#a03033</span> • Heading National Park • Body Plus Jakarta Sans.
+                  Skema warna Sedaya <span className="metric-mono font-semibold text-terracotta">#a03033</span>, heading National Park, body Plus Jakarta Sans.
                 </p>
               </div>
 
@@ -447,19 +447,19 @@ export default function ReportsPage() {
                       key={opt.key}
                       type="button"
                       onClick={() => toggleSection(opt.key)}
-                      className={`w-full flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-colors ${
+                      className={`w-full flex items-start gap-2.5 p-2.5 rounded-lg border text-left transition-colors ${
                         checked
                           ? 'bg-warm-cream border-sand-hover'
                           : 'bg-paper-white border-sand-border opacity-70'
                       }`}
                     >
                       {checked ? (
-                        <CheckSquare className="w-4 h-4 text-[#a03033] shrink-0 mt-0.5" />
+                        <CheckSquare className="w-4 h-4 text-terracotta shrink-0 mt-0.5" />
                       ) : (
                         <Square className="w-4 h-4 text-ash-gray shrink-0 mt-0.5" />
                       )}
                       <div>
-                        <div className="text-xs font-bold text-ink-black">{opt.label}</div>
+                        <div className="text-xs font-semibold text-ink-black">{opt.label}</div>
                         <div className="text-[11px] text-stone-gray">{opt.desc}</div>
                       </div>
                     </button>
@@ -471,7 +471,7 @@ export default function ReportsPage() {
                 type="button"
                 onClick={handleGeneratePdf}
                 disabled={isGenerating}
-                className="w-full min-h-11 rounded-xl bg-[#a03033] text-paper-white text-xs font-bold inline-flex items-center justify-center gap-2 hover:opacity-95 transition-opacity disabled:opacity-60"
+                className="btn-pill-terracotta w-full min-h-11 text-xs"
               >
                 {isGenerating ? (
                   <>
@@ -513,11 +513,11 @@ export default function ReportsPage() {
           </section>
 
           {/* Right PDF Preview Column */}
-          <section className="lg:col-span-7 card-clay overflow-hidden flex flex-col min-h-[680px]">
+          <section className="lg:col-span-7 card-clay p-0 overflow-hidden flex flex-col min-h-[680px]">
             <div className="px-5 py-3.5 bg-warm-cream border-b border-sand-border flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#a03033]" />
-                <span className="text-xs font-bold text-ink-black">
+                <Eye className="w-4 h-4 text-terracotta" />
+                <span className="text-xs font-semibold text-ink-black">
                   Pratinjau Dokumen PDF A4 (Sedaya Agency Style)
                 </span>
               </div>
@@ -525,7 +525,7 @@ export default function ReportsPage() {
                 <a
                   href={pdfBlobUrl}
                   download={`Sedaya_${reportType}_Report_${periodStart}_sd_${periodEnd}.pdf`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#a03033] text-paper-white text-xs font-bold hover:opacity-95"
+                  className="btn-pill-terracotta min-h-9 py-1.5 px-3 text-xs"
                 >
                   <FileDown className="w-3.5 h-3.5" />
                   <span>Unduh PDF</span>
@@ -541,14 +541,14 @@ export default function ReportsPage() {
               />
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-10 text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#faf1f1] border border-[#e6c2c3] text-[#a03033] flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-terracotta-surface border border-terracotta-border text-terracotta flex items-center justify-center">
                   <FileText className="w-6 h-6" />
                 </div>
                 <h3 className="text-base font-bold text-ink-black">
                   Siap Membuat Laporan Agency PDF
                 </h3>
                 <p className="text-xs text-stone-gray max-w-md leading-relaxed">
-                  Klik tombol &quot;Generate &amp; Pratinjau PDF Agency&quot; di sisi kiri untuk merender laporan A4 berdesain editorial dengan identitas warna Sedaya <strong className="metric-mono text-[#a03033]">#a03033</strong>, heading <strong>National Park</strong>, dan body <strong>Plus Jakarta Sans</strong>.
+                  Klik tombol &quot;Generate &amp; Pratinjau PDF Agency&quot; di sisi kiri untuk merender laporan A4 berdesain editorial dengan identitas warna Sedaya <strong className="metric-mono text-terracotta">#a03033</strong>, heading <strong>National Park</strong>, dan body <strong>Plus Jakarta Sans</strong>.
                 </p>
               </div>
             )}

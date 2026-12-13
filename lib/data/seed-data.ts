@@ -1,5 +1,22 @@
 import { Project, UnitSnapshot, KosSnapshot, Profile, DailyActivity } from '@/lib/types/database';
 
+export const SEDAYA_CRO_SALES: readonly string[] = [
+  'Habib Ahmad',
+  'Rizky Muhtadi',
+  'Tengku Azmil',
+  'Meilly Damayanti Saragih',
+  'Aditya Pratama',
+  'Rido Alsidiq Samosir',
+  'Sir Ardi Oktavian',
+  'Razali Amri',
+  'Mhd Hafizh Azhari',
+  'Yudi Saputra',
+  'Welly Putra',
+  'Eka Yulia Windi Astuti',
+  'Jeffry Fernando Simatupang',
+  'Nurul Syafina',
+] as const;
+
 export const INITIAL_PROFILES: Profile[] = [
   {
     id: 'f1111111-1111-1111-1111-111111111111',

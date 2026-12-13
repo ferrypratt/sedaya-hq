@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { Lock, Mail, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, AlertCircle, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { SedayaLogo } from '@/components/shared/sedaya-logo';
 import { INITIAL_PROJECTS } from '@/lib/data/seed-data';
 import { INITIAL_CHANNELS } from '@/lib/data/seed-channels';
@@ -12,6 +12,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const supabase = createClient();
@@ -91,19 +92,19 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-12 bg-paper-white text-ink-black">
-      {/* Left Column: Calm Architectural Overview */}
-      <section className="lg:col-span-7 bg-warm-cream border-b lg:border-b-0 lg:border-r border-sand-border p-6 sm:p-10 lg:p-14 flex flex-col justify-between">
-        <div className="flex items-center justify-between gap-4">
+      {/* Left Column: Architectural Overview */}
+      <section className="lg:col-span-7 bg-warm-cream border-b lg:border-b-0 lg:border-r border-sand-border p-6 sm:p-10 lg:p-14 flex flex-col justify-between gap-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-paper-white border border-sand-border flex items-center justify-center p-1.5 text-ink-black shrink-0">
               <SedayaLogo className="w-full h-full" />
             </div>
             <div>
-              <span className="font-semibold text-sm tracking-tight text-ink-black block leading-none">
+              <span className="font-display font-bold text-base tracking-tight text-ink-black block leading-none">
                 Sedaya Property HQ
               </span>
               <span className="text-xs text-stone-gray block mt-1 leading-none">
-                Divisi Branding, Marketing & Riset
+                Divisi Branding & Marketing
               </span>
             </div>
           </div>
@@ -112,38 +113,38 @@ export default function LoginPage() {
           </span>
         </div>
 
-        <div className="my-10 lg:my-0 max-w-xl space-y-4">
-          <h1 className="text-3xl sm:text-4xl font-semibold text-ink-black tracking-tight leading-[1.12]">
-            Kendali stok unit, prospek KPR, dan eksekusi pemasaran dalam satu ruang kerja
+        <div className="max-w-xl space-y-4">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink-black tracking-tight leading-[1.12]">
+            Ruang kerja harian Branding & Marketing PT Sedaya Property
           </h1>
           <p className="text-sm sm:text-base text-stone-gray leading-relaxed max-w-[56ch]">
-            Sistem operasional internal PT Sedaya Property untuk memantau rekonsiliasi kavling perumahan subsidi FLPP, pencatatan aktivitas harian PIC, riset kompetitor, dan pelaporan manajemen.
+            Pantau performa seluruh kanal digital, perbarui siteplan proyek, kelola konten harian, riset pasar, daftar NUP, leads digital, offline marketing, hingga laporan manajemen dalam satu tempat.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 pt-6 border-t border-sand-border">
+        <div className="grid grid-cols-3 gap-6 pt-6 border-t border-sand-border">
           <div>
-            <span className="metric-mono text-2xl font-medium text-ink-black block">
+            <span className="metric-mono text-2xl font-semibold text-ink-black block">
               {INITIAL_PROJECTS.length}
             </span>
-            <span className="text-xs text-stone-gray">
-              Entitas proyek terdaftar
+            <span className="text-xs text-stone-gray mt-0.5 block">
+              Proyek & unit bisnis
             </span>
           </div>
           <div>
-            <span className="metric-mono text-2xl font-medium text-ink-black block">
+            <span className="metric-mono text-2xl font-semibold text-ink-black block">
               {activeHousingUnits}
             </span>
-            <span className="text-xs text-stone-gray">
+            <span className="text-xs text-stone-gray mt-0.5 block">
               Unit perumahan aktif
             </span>
           </div>
           <div>
-            <span className="metric-mono text-2xl font-medium text-ink-black block">
+            <span className="metric-mono text-2xl font-semibold text-terracotta block">
               {INITIAL_CHANNELS.length}
             </span>
-            <span className="text-xs text-stone-gray">
-              Kanal digital terpantau
+            <span className="text-xs text-stone-gray mt-0.5 block">
+              Kanal digital resmi
             </span>
           </div>
         </div>
@@ -153,11 +154,11 @@ export default function LoginPage() {
       <main className="lg:col-span-5 bg-paper-white p-6 sm:p-10 lg:p-14 flex flex-col justify-center">
         <div className="w-full max-w-sm mx-auto space-y-6">
           <div className="space-y-1.5">
-            <h2 className="text-2xl font-semibold text-ink-black tracking-tight">
-              Masuk ke sistem
+            <h2 className="font-display text-2xl font-bold text-ink-black tracking-tight">
+              Masuk ke workspace
             </h2>
             <p className="text-sm text-stone-gray">
-              Gunakan akun resmi Sedaya Group untuk mengakses portal operasional.
+              Gunakan akun resmi Sedaya Group untuk melanjutkan pekerjaan hari ini.
             </p>
           </div>
 
@@ -175,13 +176,13 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-email"
-                className="block text-xs font-medium text-ink-black mb-1.5"
+                className="block text-xs font-semibold text-ink-black mb-1.5"
               >
                 Alamat email kerja
               </label>
-              <div className="relative">
+              <div className="relative flex items-center">
                 <Mail
-                  className="w-4 h-4 text-ash-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-ash-gray absolute left-3.5 pointer-events-none shrink-0"
                   strokeWidth={1.5}
                 />
                 <input
@@ -192,7 +193,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nama@sedayagroup.id"
-                  className="input-clay pl-10 pr-4"
+                  className="input-clay pl-11 pr-4"
                 />
               </div>
             </div>
@@ -200,25 +201,37 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-password"
-                className="block text-xs font-medium text-ink-black mb-1.5"
+                className="block text-xs font-semibold text-ink-black mb-1.5"
               >
                 Kata sandi
               </label>
-              <div className="relative">
+              <div className="relative flex items-center">
                 <Lock
-                  className="w-4 h-4 text-ash-gray absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-ash-gray absolute left-3.5 pointer-events-none shrink-0"
                   strokeWidth={1.5}
                 />
                 <input
                   id="login-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="input-clay pl-10 pr-4"
+                  className="input-clay pl-11 pr-11"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  className="absolute right-2 w-8 h-8 inline-flex items-center justify-center rounded-md text-ash-gray hover:text-ink-black hover:bg-warm-cream transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+                  ) : (
+                    <Eye className="w-4 h-4" strokeWidth={1.5} />
+                  )}
+                </button>
               </div>
             </div>
 
@@ -228,7 +241,7 @@ export default function LoginPage() {
                 disabled={loading}
                 className="btn-pill-terracotta w-full min-h-11 text-sm"
               >
-                <span>{loading ? 'Memverifikasi kredensial' : 'Masuk ke workspace'}</span>
+                <span>{loading ? 'Memverifikasi kredensial...' : 'Masuk ke workspace'}</span>
               </button>
               <button
                 type="button"
@@ -243,7 +256,7 @@ export default function LoginPage() {
           <div className="pt-6 border-t border-sand-border flex items-start gap-2.5 text-xs text-stone-gray">
             <ShieldCheck className="w-4 h-4 text-ash-gray shrink-0 mt-0.5" strokeWidth={1.5} />
             <p className="leading-relaxed">
-              Akses bersifat tertutup untuk anggota tim internal. Hubungi Supervisor Marketing jika memerlukan reset akses.
+              Akses bersifat internal untuk tim Branding & Marketing. Hubungi Supervisor jika memerlukan pengaturan ulang akun.
             </p>
           </div>
         </div>

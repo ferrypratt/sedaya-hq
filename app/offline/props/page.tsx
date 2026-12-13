@@ -4,17 +4,25 @@ import { useState } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
 import { Modal } from '@/components/ui/modal';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { OfflineNavTabs } from '@/components/modules/offline/offline-nav-tabs';
 import { INITIAL_MARKETING_PROPS } from '@/lib/data/seed-offline';
 import { INITIAL_PROJECTS, INITIAL_PROFILES } from '@/lib/data/seed-data';
-import { usePersistentState, STORAGE_KEYS, generateUUID } from '@/lib/storage/persistence';
+import {
+  usePersistentState,
+  STORAGE_KEYS,
+  generateUUID,
+  deleteFromCloud,
+  appendAuditLog,
+} from '@/lib/storage/persistence';
 import { MarketingProp, PropItemType, PropStatus } from '@/lib/types/database';
 import {
   Megaphone,
-  PlusCircle,
+  Plus,
   Building2,
   RefreshCw,
   ExternalLink,
+  Trash2,
 } from 'lucide-react';
 
 export default function MarketingPropsPage() {
@@ -25,6 +33,20 @@ export default function MarketingPropsPage() {
   const [typeFilter, setTypeFilter] = useState<'all' | PropItemType>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | PropStatus>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<MarketingProp | null>(null);
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    setPropsList((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+    void deleteFromCloud(STORAGE_KEYS.MARKETING_PROPS, deleteTarget.id);
+    appendAuditLog(
+      'Tim Marketing',
+      'Offline: Alat Peraga',
+      'Hapus alat peraga',
+      `${deleteTarget.item_type} - ${deleteTarget.location_description || deleteTarget.id}`
+    );
+    setDeleteTarget(null);
+  };
 
   const [formData, setFormData] = useState({
     item_type: 'baliho' as PropItemType,
@@ -136,58 +158,58 @@ export default function MarketingPropsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-8 max-w-7xl mx-auto pb-12">
-        <OfflineNavTabs />
-
+      <div className="space-y-6 max-w-7xl mx-auto pb-12">
         <PageHeader
-          eyebrow="Offline Marketing • Materi Fisik & Cetak"
           title="Alat Peraga Marketing"
+          meta={<span className="metric-mono">{totalProps} item</span>}
           description="Manajemen stok, produksi, dan pemasangan Banner, Spanduk, Flyer, Brosur, Umbul-umbul, X-Banner, dan Baliho seluruh proyek."
           actions={
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="btn-pill-primary text-xs"
+              className="btn-pill-terracotta text-xs"
             >
-              <PlusCircle className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>Tambah Alat Peraga Baru</span>
             </button>
           }
         />
 
+        <OfflineNavTabs />
+
         {/* Compact Field Operations Ledger Bar */}
         <div className="card-cream p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-6">
             <div>
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                Total Item Reklame
+              <span className="text-xs font-medium text-stone-gray block">
+                Total item alat peraga
               </span>
-              <span className="text-2xl font-black text-ink-black metric-mono">{totalProps}</span>
+              <span className="text-2xl font-bold text-ink-black metric-mono">{totalProps}</span>
               <span className="text-xs text-stone-gray ml-1.5">Titik</span>
             </div>
             <div className="h-8 w-px bg-sand-border hidden sm:block" />
             <div>
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                Titik Terpasang
+              <span className="text-xs font-medium text-stone-gray block">
+                Terpasang aktif
               </span>
-              <span className="text-2xl font-black text-forest-emerald metric-mono">{installedCount}</span>
+              <span className="text-2xl font-bold text-forest-emerald metric-mono">{installedCount}</span>
               <span className="text-xs text-stone-gray ml-1.5">Aktif</span>
             </div>
             <div className="h-8 w-px bg-sand-border hidden sm:block" />
             <div>
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                Total Biaya Cetak / Pasang
+              <span className="text-xs font-medium text-stone-gray block">
+                Total biaya cetak / pasang
               </span>
-              <span className="text-lg font-extrabold text-ink-black metric-mono">
+              <span className="text-lg font-bold text-ink-black metric-mono">
                 Rp {(totalCost / 1000000).toFixed(1)} jt
               </span>
             </div>
             <div className="h-8 w-px bg-sand-border hidden sm:block" />
             <div>
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                Perlu Penggantian
+              <span className="text-xs font-medium text-stone-gray block">
+                Perlu penggantian
               </span>
-              <span className="text-2xl font-black text-ember-orange metric-mono">{needsReplacementCount}</span>
+              <span className="text-2xl font-bold text-ember-orange metric-mono">{needsReplacementCount}</span>
               <span className="text-xs text-stone-gray ml-1.5">Pudar / rusak</span>
             </div>
           </div>
@@ -198,23 +220,23 @@ export default function MarketingPropsPage() {
               <button
                 type="button"
                 onClick={() => setTypeFilter('all')}
-                className={`px-3 min-h-9 text-xs font-bold rounded-full transition-colors ${
+                className={`px-3 min-h-9 text-xs font-semibold rounded-lg border transition-colors ${
                   typeFilter === 'all'
-                    ? 'bg-ink-black text-paper-white'
-                    : 'bg-paper-white text-stone-gray border border-sand-border hover:text-ink-black'
+                    ? 'bg-ink-black text-paper-white border-ink-black'
+                    : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black'
                 }`}
               >
                 Semua Jenis
               </button>
-              {(['baliho', 'spanduk', 'umbul_umbul', 'banner'] as PropItemType[]).map((t) => (
+              {(['baliho', 'spanduk', 'umbul_umbul', 'banner', 'flyer'] as PropItemType[]).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setTypeFilter(t)}
-                  className={`px-3 min-h-9 text-xs font-bold rounded-full transition-colors ${
+                  className={`px-3 min-h-9 text-xs font-semibold rounded-lg border transition-colors ${
                     typeFilter === t
-                      ? 'bg-ink-black text-paper-white'
-                      : 'bg-paper-white text-stone-gray border border-sand-border hover:text-ink-black'
+                      ? 'bg-ink-black text-paper-white border-ink-black'
+                      : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black'
                   }`}
                 >
                   {t === 'umbul_umbul' ? 'Umbul-umbul' : t.charAt(0).toUpperCase() + t.slice(1)}
@@ -317,32 +339,43 @@ export default function MarketingPropsPage() {
                     </div>
 
                     {prop.condition_note && (
-                      <div className="p-2.5 rounded-xl bg-warm-cream border border-sand-border text-xs text-stone-gray italic mb-2">
-                        <span className="font-bold text-ink-black not-italic">Catatan Lapangan: </span>
+                      <div className="p-2.5 rounded-xl bg-warm-cream border border-sand-border text-xs text-stone-gray mb-2">
+                        <span className="font-semibold text-ink-black">Catatan lapangan: </span>
                         {prop.condition_note}
                       </div>
                     )}
                   </div>
 
                   <div className="pt-3 border-t border-sand-border flex items-center justify-between gap-2 text-xs text-stone-gray mt-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {prop.vendor && <span>Vendor: <strong className="text-ink-black">{prop.vendor}</strong></span>}
                       {prop.install_date && (
                         <span className="metric-mono text-[11px] text-stone-gray">Pasang: {prop.install_date}</span>
                       )}
                     </div>
 
-                    {prop.design_url && (
-                      <a
-                        href={prop.design_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-violet-pulse font-bold hover:underline"
+                    <div className="flex items-center gap-2 shrink-0">
+                      {prop.design_url && (
+                        <a
+                          href={prop.design_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-terracotta font-semibold hover:underline"
+                        >
+                          <span>Desain</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(prop)}
+                        aria-label={`Hapus alat peraga ${prop.location_description || ''}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-gray hover:text-ember-orange hover:bg-ember-surface transition-colors"
                       >
-                        <span>Lihat Desain</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -527,6 +560,20 @@ export default function MarketingPropsPage() {
             </div>
           </form>
         </Modal>
+
+        <ConfirmDialog
+          open={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+          title="Hapus Alat Peraga Marketing"
+          description={
+            deleteTarget
+              ? `Hapus item "${deleteTarget.location_description || deleteTarget.item_type}" secara permanen?`
+              : ''
+          }
+          confirmLabel="Ya, Hapus"
+          tone="danger"
+        />
       </div>
     </AppShell>
   );

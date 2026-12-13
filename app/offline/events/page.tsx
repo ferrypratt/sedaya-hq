@@ -4,21 +4,29 @@ import { useState, useEffect } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
 import { Modal } from '@/components/ui/modal';
-import { getCurrentWeekRange, getClientTodayString } from '@/lib/utils/date-utils';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { getCurrentWeekRange } from '@/lib/utils/date-utils';
 import { OfflineNavTabs } from '@/components/modules/offline/offline-nav-tabs';
 import { INITIAL_OFFLINE_EVENTS } from '@/lib/data/seed-offline';
 import { INITIAL_PROJECTS, INITIAL_PROFILES } from '@/lib/data/seed-data';
-import { usePersistentState, STORAGE_KEYS, generateUUID } from '@/lib/storage/persistence';
+import {
+  usePersistentState,
+  STORAGE_KEYS,
+  generateUUID,
+  deleteFromCloud,
+  appendAuditLog,
+} from '@/lib/storage/persistence';
 import { OfflineEvent, EventType, EventStatus } from '@/lib/types/database';
 import {
   Calendar,
-  PlusCircle,
+  Plus,
   MapPin,
   Clock,
   Building2,
   Users,
   FileText,
   ExternalLink,
+  Trash2,
 } from 'lucide-react';
 
 export default function OfflineEventsPage() {
@@ -29,6 +37,20 @@ export default function OfflineEventsPage() {
   const [typeFilter, setTypeFilter] = useState<'all' | EventType>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | EventStatus>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<OfflineEvent | null>(null);
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    setEvents((prev) => prev.filter((ev) => ev.id !== deleteTarget.id));
+    void deleteFromCloud(STORAGE_KEYS.OFFLINE_EVENTS, deleteTarget.id);
+    appendAuditLog(
+      'Tim Marketing',
+      'Offline: Event',
+      'Hapus event',
+      `${deleteTarget.title} (${deleteTarget.event_date})`
+    );
+    setDeleteTarget(null);
+  };
 
   const [formData, setFormData] = useState({
     title: '',
@@ -138,51 +160,51 @@ export default function OfflineEventsPage() {
 
   return (
     <AppShell>
-      <div className="space-y-8 max-w-7xl mx-auto pb-12">
-        <OfflineNavTabs />
-
+      <div className="space-y-6 max-w-7xl mx-auto pb-12">
         <PageHeader
-          eyebrow="Offline Marketing • Pameran & Open Booth"
           title="Event & Pameran Offline"
-          description="Kelola jadwal expo, booth pameran mall, dan open booth mingguan di titik keramaian Deli Serdang & Medan."
+          meta={<span className="metric-mono">{totalEvents} agenda</span>}
+          description="Kelola jadwal expo, pameran mall, dan event promosi proyek di Deli Serdang & Medan."
           actions={
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="btn-pill-primary text-xs"
+              className="btn-pill-terracotta text-xs"
             >
-              <PlusCircle className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>Tambah Event Baru</span>
             </button>
           }
         />
 
-        {/* Compact Field Operations Ledger Bar (Replaces 4-Card KPI Strip) */}
+        <OfflineNavTabs />
+
+        {/* Compact Field Operations Ledger Bar */}
         <div className="card-cream p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-6">
             <div>
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                Total Agenda Event
+              <span className="text-xs font-medium text-stone-gray block">
+                Total agenda event
               </span>
-              <span className="text-2xl font-black text-ink-black metric-mono">{totalEvents}</span>
+              <span className="text-2xl font-bold text-ink-black metric-mono">{totalEvents}</span>
             </div>
             <div className="h-8 w-px bg-sand-border hidden sm:block" />
             <div>
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                Realisasi / Pagu Budget
+              <span className="text-xs font-medium text-stone-gray block">
+                Realisasi / pagu budget
               </span>
-              <span className="text-base font-extrabold text-ink-black metric-mono">
+              <span className="text-base font-bold text-ink-black metric-mono">
                 Rp {(totalBudgetActual / 1000000).toFixed(1)} jt
                 <span className="text-stone-gray font-normal"> / Rp {(totalBudgetPlanned / 1000000).toFixed(1)} jt</span>
               </span>
             </div>
             <div className="h-8 w-px bg-sand-border hidden sm:block" />
             <div>
-              <span className="text-[11px] font-bold text-stone-gray uppercase tracking-wider block">
-                Leads / Booking Booth
+              <span className="text-xs font-medium text-stone-gray block">
+                Leads / booking event
               </span>
-              <span className="text-base font-extrabold text-forest-emerald metric-mono">
-                {totalLeads} Leads <span className="text-ink-black">• {totalBookings} Booking</span>
+              <span className="text-base font-bold text-forest-emerald metric-mono">
+                {totalLeads} Leads <span className="text-ink-black">/ {totalBookings} Booking</span>
               </span>
             </div>
           </div>
@@ -195,10 +217,10 @@ export default function OfflineEventsPage() {
                   key={t}
                   type="button"
                   onClick={() => setTypeFilter(t)}
-                  className={`px-3 min-h-9 text-xs font-bold rounded-full transition-colors ${
+                  className={`px-3 min-h-9 text-xs font-semibold rounded-lg border transition-colors ${
                     typeFilter === t
-                      ? 'bg-ink-black text-paper-white'
-                      : 'bg-paper-white text-stone-gray border border-sand-border hover:text-ink-black'
+                      ? 'bg-ink-black text-paper-white border-ink-black'
+                      : 'bg-paper-white text-stone-gray border-sand-border hover:text-ink-black'
                   }`}
                 >
                   {t === 'all' ? 'Semua Tipe' : t === 'weekly' ? 'Mingguan' : 'Special (Expo)'}
@@ -337,28 +359,37 @@ export default function OfflineEventsPage() {
                     </div>
                   </div>
 
-                  {(event.evaluation_notes || event.documentation_url) && (
-                    <div className="mt-4 pt-3 border-t border-sand-border/70 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      {event.evaluation_notes ? (
-                        <div className="flex items-center gap-1.5 text-stone-gray">
-                          <FileText className="w-3.5 h-3.5 text-stone-gray shrink-0" />
-                          <span className="italic line-clamp-1">{event.evaluation_notes}</span>
-                        </div>
-                      ) : <div />}
+                  <div className="mt-4 pt-3 border-t border-sand-border/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    {event.evaluation_notes ? (
+                      <div className="flex items-center gap-1.5 text-stone-gray">
+                        <FileText className="w-3.5 h-3.5 text-stone-gray shrink-0" />
+                        <span className="line-clamp-1">{event.evaluation_notes}</span>
+                      </div>
+                    ) : <div />}
 
+                    <div className="flex items-center gap-2">
                       {event.documentation_url && (
                         <a
                           href={event.documentation_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-violet-pulse font-bold hover:underline"
+                          className="inline-flex items-center gap-1 text-terracotta font-semibold hover:underline"
                         >
-                          <span>Dokumentasi Foto / Laporan</span>
+                          <span>Dokumentasi</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(event)}
+                        aria-label={`Hapus event ${event.title}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-gray hover:text-ember-orange hover:bg-ember-surface transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus</span>
+                      </button>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
@@ -546,6 +577,20 @@ export default function OfflineEventsPage() {
             </div>
           </form>
         </Modal>
+
+        <ConfirmDialog
+          open={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+          title="Hapus Agenda Event"
+          description={
+            deleteTarget
+              ? `Hapus agenda "${deleteTarget.title}" (${deleteTarget.event_date}) secara permanen?`
+              : ''
+          }
+          confirmLabel="Ya, Hapus"
+          tone="danger"
+        />
       </div>
     </AppShell>
   );
