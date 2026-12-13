@@ -26,6 +26,15 @@ export interface Project {
   updated_at: string;
 }
 
+export interface SiteplanMeta {
+  project_id: string;
+  siteplan_url?: string | null;
+  version_label?: string | null;
+  last_updated_date: string;
+  updated_by?: string | null;
+  notes?: string | null;
+}
+
 export interface UnitSnapshot {
   id: string;
   project_id: string;
@@ -81,13 +90,24 @@ export interface ChannelInsight {
 }
 
 export type ActivityCategory =
+  | 'monitoring_kanal'
+  | 'update_siteplan'
+  | 'konten_harian'
+  | 'riset_pasar'
+  | 'offline_event'
+  | 'offline_props'
+  | 'offline_booth'
+  | 'offline_sosialisasi'
+  | 'update_nup'
+  | 'leads_tracker'
+  | 'reporting_monitoring'
+  // Legacy keys preserved for existing localStorage records
   | 'content_production'
   | 'design'
   | 'social_posting'
   | 'community_management'
   | 'seo_website'
   | 'google_maps'
-  | 'reporting_monitoring'
   | 'event'
   | 'offline_production'
   | 'sales_support'
@@ -114,78 +134,9 @@ export interface DailyActivity {
   leader_note?: string | null;
   created_at: string;
   updated_at: string;
-  // Joins
   pic?: Profile;
   project?: Project;
   channel?: Channel;
-}
-
-export type PlanPeriodType = 'weekly' | 'monthly';
-export type PlanStatus = 'draft' | 'active' | 'completed';
-
-export interface MarketingPlan {
-  id: string;
-  period_type: PlanPeriodType;
-  period_start: string;
-  period_end: string;
-  title: string;
-  objective?: string | null;
-  status: PlanStatus;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  creator?: Profile;
-  items?: PlanItem[];
-}
-
-export interface PlanItem {
-  id: string;
-  plan_id: string;
-  project_id?: string | null;
-  title: string;
-  description?: string | null;
-  pic_id: string;
-  scope: 'online' | 'offline';
-  target_metric?: string | null;
-  target_value?: string | null;
-  due_date?: string | null;
-  status: ActivityStatus;
-  created_at: string;
-  updated_at: string;
-  pic?: Profile;
-  project?: Project;
-}
-
-export interface Evaluation {
-  id: string;
-  period_type: PlanPeriodType;
-  period_start: string;
-  period_end: string;
-  plan_id?: string | null;
-  summary?: string | null;
-  wins?: string | null;
-  issues?: string | null;
-  learnings?: string | null;
-  next_actions?: string | null;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-  creator?: Profile;
-  plan?: MarketingPlan;
-  items?: EvaluationItem[];
-}
-
-export interface EvaluationItem {
-  id: string;
-  evaluation_id: string;
-  plan_item_id?: string | null;
-  target_value?: string | null;
-  actual_value?: string | null;
-  status: string;
-  note?: string | null;
-  created_at: string;
-  updated_at: string;
-  plan_item?: PlanItem;
 }
 
 export type ContentPillar =
@@ -224,6 +175,24 @@ export interface ContentItem {
   project?: Project;
 }
 
+export type ContentIdeaStatus = 'ide' | 'disetujui' | 'diproduksi' | 'arsip';
+
+export interface ContentIdea {
+  id: string;
+  created_date: string;
+  title: string;
+  project_id?: string | null;
+  channel_id: string;
+  pillar: ContentPillar;
+  format: ContentFormat;
+  hook: string;
+  angle?: string | null;
+  reference_url?: string | null;
+  status: ContentIdeaStatus;
+  pic_id: string;
+  updated_at: string;
+}
+
 export type EventType = 'weekly' | 'monthly' | 'special';
 export type EventStatus = 'planned' | 'prepared' | 'done' | 'cancelled';
 
@@ -253,28 +222,24 @@ export interface OfflineEvent {
   project?: Project;
 }
 
-export type SalesSupportType =
-  | 'konten_promo'
-  | 'brosur'
-  | 'price_list'
-  | 'video'
-  | 'foto_unit'
-  | 'template_wa'
-  | 'other';
+export type OpenBoothStatus = 'terjadwal' | 'berjalan' | 'selesai' | 'batal';
 
-export type SalesSupportStatus = 'requested' | 'in_progress' | 'delivered' | 'revision';
-
-export interface SalesSupportRequest {
+export interface OpenBoothRecord {
   id: string;
-  request_date: string;
-  requested_by: string;
+  booth_date: string;
+  shift_time?: string | null;
+  location: string;
   project_id?: string | null;
-  request_type: SalesSupportType;
-  description?: string | null;
-  due_date?: string | null;
-  status: SalesSupportStatus;
-  pic_id?: string | null;
-  output_url?: string | null;
+  pic_id: string;
+  team_members?: string | null;
+  visitors: number;
+  brochures_distributed: number;
+  leads_count: number;
+  nup_or_bookings: number;
+  cost_idr: number;
+  status: OpenBoothStatus;
+  documentation_url?: string | null;
+  notes?: string | null;
   created_at: string;
   updated_at: string;
   pic?: Profile;
@@ -351,35 +316,6 @@ export interface ReportRun {
   generator?: Profile;
 }
 
-export interface CampaignCreativeAsset {
-  id: string;
-  name: string;
-  asset_type: 'reel_video' | 'carousel' | 'digital_ad' | 'story' | 'spanduk' | 'brosur' | 'wa_broadcast';
-  status: 'pending' | 'in_progress' | 'ready';
-  notes?: string;
-}
-
-export interface Campaign {
-  id: string;
-  title: string;
-  tagline: string;
-  period_start: string;
-  period_end: string;
-  project_id?: string | null;
-  status: 'draft' | 'active' | 'completed' | 'paused';
-  budget_idr: number;
-  target_leads: number;
-  target_bookings: number;
-  actual_leads: number;
-  actual_bookings: number;
-  channels: ChannelPlatform[];
-  key_message: string;
-  creative_assets: CampaignCreativeAsset[];
-  created_at: string;
-  updated_at: string;
-  project?: Project;
-}
-
 export type KavlingStatus =
   | 'belum_terjual'
   | 'booking'
@@ -402,6 +338,34 @@ export interface UnitKavling {
   updated_at: string;
 }
 
+export type NupStatus =
+  | 'terdaftar'
+  | 'terverifikasi'
+  | 'pilih_unit'
+  | 'konversi_booking'
+  | 'refund_batal';
+
+export type NupRefundType = 'refundable' | 'non_refundable';
+
+export interface NupRecord {
+  id: string;
+  nup_number: string;
+  project_id: string; // Grand Sevilla Tahap II or Grand Sevilla Tahap III
+  registration_date: string;
+  buyer_name: string;
+  phone: string;
+  preferred_block_or_type?: string | null;
+  nup_amount_idr: number;
+  refund_type: NupRefundType;
+  source_channel_id?: string | null;
+  source_label: string;
+  pic_name: string;
+  status: NupStatus;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export type LeadStage =
   | 'lead_masuk'
   | 'respon_awal'
@@ -416,9 +380,11 @@ export type LeadStage =
 export type LeadSource =
   | 'instagram'
   | 'tiktok'
-  | 'whatsapp'
+  | 'youtube'
   | 'website'
   | 'google_maps'
+  | 'whatsapp'
+  | 'open_booth'
   | 'pameran'
   | 'sosialisasi'
   | 'referral'
@@ -442,7 +408,8 @@ export interface LeadRecord {
   project_id: string;
   kavling_code?: string | null;
   source: LeadSource;
-  campaign_id?: string | null;
+  channel_id?: string | null;
+  channel_label?: string | null;
   stage: LeadStage;
   cro_name: string;
   bank_target?: 'BTN' | 'BSI' | 'Bank Sumut' | 'Mandiri' | 'Cash' | null;
@@ -472,6 +439,27 @@ export interface CompetitorBenchmark {
   updated_at: string;
 }
 
+export type MarketResearchCategory =
+  | 'tren_pencarian'
+  | 'perilaku_pembeli'
+  | 'harga_kpr'
+  | 'potensi_kawasan'
+  | 'riset_konten_iklan';
+
+export interface MarketResearchNote {
+  id: string;
+  research_date: string;
+  title: string;
+  category: MarketResearchCategory;
+  project_id?: string | null;
+  source_name: string;
+  source_url?: string | null;
+  key_finding: string;
+  action_recommendation: string;
+  pic_name: string;
+  updated_at: string;
+}
+
 export interface AuditLogEntry {
   id: string;
   timestamp: string;
@@ -487,4 +475,3 @@ export interface QuarterlyTarget {
   target_akad: number;
   target_leads: number;
 }
-

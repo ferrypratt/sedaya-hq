@@ -10,23 +10,17 @@ import {
   CalendarDays,
   Menu,
   X,
-  Target,
-  FileSpreadsheet,
   Share2,
   CalendarClock,
-  HelpCircle,
+  Store,
   Users,
   Megaphone,
-  UploadCloud,
   FileText,
   Settings,
   LogOut,
-  PenTool,
-  Palette,
-  Tag,
-  BookOpen,
   UserCheck,
   Compass,
+  ClipboardList,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { SedayaLogo } from '@/components/shared/sedaya-logo';
@@ -66,36 +60,28 @@ export function MobileNav() {
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
-    if (href === '/content' && pathname.startsWith('/content/studio')) return false;
     return pathname.startsWith(href);
   };
 
   const navItems = [
     { label: 'Ikhtisar', href: '/', icon: LayoutDashboard },
-    { label: 'Proyek & unit', href: '/projects', icon: Building2 },
-    { label: 'Prospek & KPR', href: '/leads', icon: UserCheck },
-    { label: 'Aktivitas harian', href: '/activities', icon: CalendarCheck },
-    { label: 'Kalender konten', href: '/content', icon: CalendarDays },
-    { label: 'Marketing studio', href: '/content/studio', icon: PenTool },
-    { label: 'Kampanye promo', href: '/campaigns', icon: Tag },
-    { label: 'Riset kompetitor', href: '/research', icon: Compass },
-    { label: 'Brand hub & aset', href: '/brand-hub', icon: Palette },
-    { label: 'E-Katalog publik', href: '/katalog', icon: BookOpen },
-    { label: 'Kanal digital', href: '/channels', icon: Share2 },
-    { label: 'Rencana marketing', href: '/plans', icon: Target },
-    { label: 'Evaluasi kinerja', href: '/evaluations', icon: FileSpreadsheet },
-    { label: 'Event & pameran', href: '/offline/events', icon: CalendarClock },
-    { label: 'Dukungan sales', href: '/offline/sales-support', icon: HelpCircle },
-    { label: 'Sosialisasi', href: '/offline/sosialisasi', icon: Users },
-    { label: 'Materi & baliho', href: '/offline/props', icon: Megaphone },
-    { label: 'Import data', href: '/import', icon: UploadCloud },
-    { label: 'Laporan PDF', href: '/reports', icon: FileText },
+    { label: 'Performa kanal digital', href: '/channels', icon: Share2 },
+    { label: 'Konten harian', href: '/content', icon: CalendarDays },
+    { label: 'Leads tracker', href: '/leads', icon: UserCheck },
+    { label: 'Riset pasar', href: '/research', icon: Compass },
+    { label: 'Siteplan proyek', href: '/projects', icon: Building2 },
+    { label: 'Daftar NUP', href: '/nup', icon: ClipboardList },
+    { label: 'Offline: Event', href: '/offline/events', icon: CalendarClock },
+    { label: 'Offline: Alat peraga', href: '/offline/props', icon: Megaphone },
+    { label: 'Offline: Open booth', href: '/offline/open-booth', icon: Store },
+    { label: 'Offline: Sosialisasi', href: '/offline/sosialisasi', icon: Users },
+    { label: 'Daily report', href: '/activities', icon: CalendarCheck },
+    { label: 'Weekly & monthly report', href: '/reports', icon: FileText },
     { label: 'Pengaturan', href: '/settings', icon: Settings },
   ];
 
   return (
     <div className="md:hidden">
-      {/* Top Mobile Bar (56px height) */}
       <header className="sticky top-0 z-40 bg-paper-white border-b border-sand-border px-4 h-14 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5 min-h-11">
           <div className="w-8 h-8 rounded-lg bg-warm-cream border border-sand-border flex items-center justify-center p-1 text-ink-black shrink-0">
@@ -106,7 +92,7 @@ export function MobileNav() {
               Sedaya HQ
             </span>
             <span className="text-xs text-ash-gray block mt-0.5 leading-none">
-              Marketing & Riset
+              Branding & Marketing
             </span>
           </div>
         </Link>
@@ -129,7 +115,6 @@ export function MobileNav() {
         </div>
       </header>
 
-      {/* Slide-out Full Menu Drawer */}
       {isOpen && (
         <div
           role="dialog"
@@ -139,7 +124,7 @@ export function MobileNav() {
         >
           <div className="space-y-1">
             <p className="px-3 py-2 text-xs font-medium text-ash-gray">
-              Semua modul operasional
+              Workflow harian Branding & Marketing
             </p>
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -181,7 +166,6 @@ export function MobileNav() {
         </div>
       )}
 
-      {/* Fixed Bottom Navigation Dock (5 primary destinations, 48px+ touch target, safe area) */}
       <nav
         aria-label="Navigasi cepat mobile"
         className="fixed bottom-0 left-0 right-0 z-40 bg-paper-white border-t border-sand-border grid grid-cols-5 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
@@ -199,16 +183,28 @@ export function MobileNav() {
           <span>Ikhtisar</span>
         </Link>
         <Link
-          href="/projects"
+          href="/activities"
           onClick={() => setIsOpen(false)}
           className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
-            isActive('/projects')
+            isActive('/activities')
               ? 'text-terracotta font-medium bg-terracotta-surface'
               : 'text-stone-gray'
           }`}
         >
-          <Building2 className="w-4 h-4" strokeWidth={1.5} />
-          <span>Proyek</span>
+          <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
+          <span>Daily</span>
+        </Link>
+        <Link
+          href="/content"
+          onClick={() => setIsOpen(false)}
+          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
+            isActive('/content')
+              ? 'text-terracotta font-medium bg-terracotta-surface'
+              : 'text-stone-gray'
+          }`}
+        >
+          <CalendarDays className="w-4 h-4" strokeWidth={1.5} />
+          <span>Konten</span>
         </Link>
         <Link
           href="/leads"
@@ -220,19 +216,7 @@ export function MobileNav() {
           }`}
         >
           <UserCheck className="w-4 h-4" strokeWidth={1.5} />
-          <span>Prospek</span>
-        </Link>
-        <Link
-          href="/activities"
-          onClick={() => setIsOpen(false)}
-          className={`flex flex-col items-center justify-center gap-1 min-h-12 rounded-lg text-xs transition-colors ${
-            isActive('/activities')
-              ? 'text-terracotta font-medium bg-terracotta-surface'
-              : 'text-stone-gray'
-          }`}
-        >
-          <CalendarCheck className="w-4 h-4" strokeWidth={1.5} />
-          <span>Aktivitas</span>
+          <span>Leads</span>
         </Link>
         <button
           type="button"

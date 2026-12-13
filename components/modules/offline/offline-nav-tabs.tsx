@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Calendar, HelpCircle, Users, Megaphone } from 'lucide-react';
+import { Calendar, Store, Users, Megaphone } from 'lucide-react';
 
 export function OfflineNavTabs() {
   const pathname = usePathname();
@@ -10,33 +10,33 @@ export function OfflineNavTabs() {
   const tabs = [
     {
       href: '/offline/events',
-      label: 'Event & pameran',
+      label: 'Event',
       icon: Calendar,
-      description: 'Agenda expo & booth',
+      description: 'Agenda event & pameran',
     },
     {
-      href: '/offline/sales-support',
-      label: 'Dukungan sales',
-      icon: HelpCircle,
-      description: 'Materi CRO & sales',
+      href: '/offline/props',
+      label: 'Alat peraga marketing',
+      icon: Megaphone,
+      description: 'Banner, spanduk, flyer, baliho',
+    },
+    {
+      href: '/offline/open-booth',
+      label: 'Open booth',
+      icon: Store,
+      description: 'Jadwal booth & leads lapangan',
     },
     {
       href: '/offline/sosialisasi',
       label: 'Sosialisasi',
       icon: Users,
-      description: 'Outreach pabrik & instansi',
-    },
-    {
-      href: '/offline/props',
-      label: 'Materi & baliho',
-      icon: Megaphone,
-      description: 'Baliho, spanduk & papan',
+      description: 'Kunjungan instansi & komunitas',
     },
   ];
 
   return (
     <nav
-      aria-label="Sub-modul marketing lapangan"
+      aria-label="Sub-modul offline marketing"
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-1.5 bg-warm-cream border border-sand-border rounded-xl mb-6"
     >
       {tabs.map((tab) => {

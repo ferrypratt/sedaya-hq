@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/state-blocks';
 import { INITIAL_LEADS } from '@/lib/data/seed-leads';
 import { INITIAL_PROJECTS } from '@/lib/data/seed-data';
+import { INITIAL_CHANNELS } from '@/lib/data/seed-channels';
 import {
   usePersistentState,
   STORAGE_KEYS,
@@ -76,14 +77,18 @@ const STAGE_CONFIG: Record<LeadStage, { label: string; badgeClass: string }> = {
 const SOURCE_LABELS: Record<LeadSource, string> = {
   instagram: 'Instagram',
   tiktok: 'TikTok',
-  whatsapp: 'WhatsApp',
+  youtube: 'YouTube',
   website: 'Website',
   google_maps: 'Google Maps',
-  pameran: 'Pameran / Booth',
+  whatsapp: 'WhatsApp',
+  open_booth: 'Open Booth',
+  pameran: 'Event / Pameran',
   sosialisasi: 'Sosialisasi',
   referral: 'Referral',
-  baliho: 'Baliho / Spanduk',
+  baliho: 'Alat Peraga / Baliho',
 };
+
+const DIGITAL_SOURCES: LeadSource[] = ['instagram', 'tiktok', 'youtube', 'website', 'google_maps', 'whatsapp'];
 
 const KPR_DOC_ITEMS: { key: keyof Omit<KprDocumentChecklist, 'jadwal_akad'>; label: string }[] = [
   { key: 'ktp_kk', label: 'KTP & Kartu Keluarga' },
@@ -116,8 +121,9 @@ export default function LeadsPage() {
     project_id: INITIAL_PROJECTS[0].id,
     kavling_code: '',
     source: 'instagram' as LeadSource,
+    channel_id: INITIAL_CHANNELS[0]?.id || '',
     stage: 'lead_masuk' as LeadStage,
-    cro_name: 'Budi Hartono',
+    cro_name: 'Ferry Pratama',
     bank_target: 'BTN' as 'BTN' | 'BSI' | 'Bank Sumut' | 'Mandiri' | 'Cash',
     estimated_income_idr: 4500000,
     next_followup_date: '',
@@ -174,6 +180,7 @@ export default function LeadsPage() {
   const handleCreateLead = (e: React.FormEvent) => {
     e.preventDefault();
     const today = todayStr || getClientTodayString();
+    const selectedCh = INITIAL_CHANNELS.find((c) => c.id === formData.channel_id);
     const newLead: LeadRecord = {
       id: generateUUID(),
       full_name: formData.full_name.trim(),
@@ -181,6 +188,10 @@ export default function LeadsPage() {
       project_id: formData.project_id,
       kavling_code: formData.kavling_code.trim() || null,
       source: formData.source,
+      channel_id: selectedCh ? selectedCh.id : null,
+      channel_label: selectedCh
+        ? `${selectedCh.name} (${selectedCh.handle || selectedCh.platform})`
+        : SOURCE_LABELS[formData.source],
       stage: formData.stage,
       cro_name: formData.cro_name.trim(),
       bank_target: formData.bank_target,
@@ -294,10 +305,14 @@ export default function LeadsPage() {
     <AppShell>
       <div className="space-y-8">
         <PageHeader
-          section="Operasional"
-          meta={<span className="metric-mono text-xs">{totalLeads} prospek tercatat</span>}
-          title="Pipeline prospek & pemberkasan KPR FLPP"
-          description="Catat prospek masuk dari kanal digital dan pameran, pantau SLA follow-up CRO, serta verifikasi kelengkapan berkas KPR bank hingga jadwal akad."
+          section="Digital & Konten"
+          meta={
+            <span className="metric-mono text-xs">
+              {totalLeads} leads • {leads.filter((l) => DIGITAL_SOURCES.includes(l.source)).length} dari kanal digital
+            </span>
+          }
+          title="Leads Tracker (Kanal Digital & Lapangan)"
+          description="Catat dan lacak asal leads dari akun Instagram, TikTok, Website, Google Maps, dan YouTube Sedaya hingga konversi survey, NUP, dan booking."
           actions={
             <button
               type="button"
@@ -305,10 +320,51 @@ export default function LeadsPage() {
               className="btn-pill-terracotta"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>Tambah prospek</span>
+              <span>Tambah lead baru</span>
             </button>
           }
         />
+
+        {/* Digital Channel Attribution Strip */}
+        <section className="card-cream p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span className="text-xs font-bold text-ink-black">
+              Distribusi Leads per Sumber Kanal Digital
+            </span>
+            <span className="text-xs metric-mono text-stone-gray">
+              Digital: {leads.filter((l) => DIGITAL_SOURCES.includes(l.source)).length} / {totalLeads} leads
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {(['instagram', 'tiktok', 'website', 'google_maps', 'youtube', 'open_booth'] as LeadSource[]).map(
+              (src) => {
+                const count = leads.filter((l) => l.source === src).length;
+                const active = sourceFilter === src;
+                return (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setSourceFilter(active ? 'all' : src)}
+                    className={`p-3 rounded-xl border text-left transition-colors ${
+                      active
+                        ? 'bg-ink-black text-paper-white border-ink-black'
+                        : 'bg-paper-white text-ink-black border-sand-border hover:border-ink-black'
+                    }`}
+                  >
+                    <span
+                      className={`text-[11px] font-semibold block truncate ${
+                        active ? 'text-paper-white/80' : 'text-stone-gray'
+                      }`}
+                    >
+                      {SOURCE_LABELS[src]}
+                    </span>
+                    <span className="metric-mono text-lg font-bold block mt-0.5">{count}</span>
+                  </button>
+                );
+              }
+            )}
+          </div>
+        </section>
 
         {/* Compact Funnel Stat Strip */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -699,10 +755,10 @@ export default function LeadsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-stone-gray mb-1">
-                  Sumber kanal
+                  Platform / sumber lead
                 </label>
                 <select
                   value={formData.source}
@@ -716,6 +772,26 @@ export default function LeadsPage() {
                   ))}
                 </select>
               </div>
+              <div>
+                <label className="block text-xs font-medium text-stone-gray mb-1">
+                  Akun kanal digital spesifik
+                </label>
+                <select
+                  value={formData.channel_id}
+                  onChange={(e) => setFormData({ ...formData, channel_id: e.target.value })}
+                  className="input-clay text-xs"
+                >
+                  <option value="">Umum / Non-akun digital</option>
+                  {INITIAL_CHANNELS.map((ch) => (
+                    <option key={ch.id} value={ch.id}>
+                      {ch.name} ({ch.handle || ch.platform})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-stone-gray mb-1">
                   Bank target

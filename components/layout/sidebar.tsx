@@ -7,25 +7,19 @@ import {
   CalendarCheck,
   Building2,
   CalendarDays,
-  Target,
-  FileSpreadsheet,
   Share2,
   CalendarClock,
-  HelpCircle,
+  Store,
   Users,
   Megaphone,
-  UploadCloud,
   FileText,
   Settings,
   LogOut,
-  PenTool,
-  Palette,
-  Tag,
-  BookOpen,
   PanelLeftClose,
   PanelLeftOpen,
   UserCheck,
   Compass,
+  ClipboardList,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useEffect, useState } from 'react';
@@ -41,40 +35,37 @@ interface NavItem {
   badge?: string;
 }
 
-const mainNav: NavItem[] = [
+const overviewNav: NavItem[] = [
   { label: 'Ikhtisar', href: '/', icon: LayoutDashboard },
+];
+
+const digitalNav: NavItem[] = [
+  { label: 'Performa kanal digital', href: '/channels', icon: Share2 },
+  { label: 'Konten harian', href: '/content', icon: CalendarDays },
+  { label: 'Leads tracker', href: '/leads', icon: UserCheck },
+  { label: 'Riset pasar', href: '/research', icon: Compass },
+];
+
+const projectNav: NavItem[] = [
   {
-    label: 'Proyek & unit',
+    label: 'Siteplan proyek',
     href: '/projects',
     icon: Building2,
     badge: String(INITIAL_PROJECTS.length),
   },
-  { label: 'Prospek & KPR', href: '/leads', icon: UserCheck },
-  { label: 'Aktivitas harian', href: '/activities', icon: CalendarCheck },
-  { label: 'Kalender konten', href: '/content', icon: CalendarDays },
-  { label: 'Kanal digital', href: '/channels', icon: Share2 },
-  { label: 'Rencana marketing', href: '/plans', icon: Target },
-  { label: 'Evaluasi kinerja', href: '/evaluations', icon: FileSpreadsheet },
-];
-
-const brandingNav: NavItem[] = [
-  { label: 'Marketing studio', href: '/content/studio', icon: PenTool },
-  { label: 'Kampanye promo', href: '/campaigns', icon: Tag },
-  { label: 'Riset kompetitor', href: '/research', icon: Compass },
-  { label: 'Brand hub & aset', href: '/brand-hub', icon: Palette },
-  { label: 'E-Katalog publik', href: '/katalog', icon: BookOpen },
+  { label: 'Daftar NUP', href: '/nup', icon: ClipboardList },
 ];
 
 const offlineNav: NavItem[] = [
-  { label: 'Event & pameran', href: '/offline/events', icon: CalendarClock },
-  { label: 'Dukungan sales', href: '/offline/sales-support', icon: HelpCircle },
+  { label: 'Event', href: '/offline/events', icon: CalendarClock },
+  { label: 'Alat peraga marketing', href: '/offline/props', icon: Megaphone },
+  { label: 'Open booth', href: '/offline/open-booth', icon: Store },
   { label: 'Sosialisasi', href: '/offline/sosialisasi', icon: Users },
-  { label: 'Materi & baliho', href: '/offline/props', icon: Megaphone },
 ];
 
-const systemNav: NavItem[] = [
-  { label: 'Import data', href: '/import', icon: UploadCloud },
-  { label: 'Laporan PDF', href: '/reports', icon: FileText },
+const reportNav: NavItem[] = [
+  { label: 'Daily report', href: '/activities', icon: CalendarCheck },
+  { label: 'Weekly & monthly report', href: '/reports', icon: FileText },
   { label: 'Pengaturan', href: '/settings', icon: Settings },
 ];
 
@@ -107,9 +98,9 @@ export function Sidebar() {
             full_name:
               user.user_metadata?.full_name ||
               user.email?.split('@')[0] ||
-              'Petugas Operasional',
+              'Tim Branding',
             role: 'leader',
-            position: 'Marketing Operations',
+            position: 'Branding & Marketing',
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           });
@@ -128,7 +119,6 @@ export function Sidebar() {
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
-    if (href === '/content' && pathname.startsWith('/content/studio')) return false;
     return pathname.startsWith(href);
   };
 
@@ -173,8 +163,8 @@ export function Sidebar() {
     }
 
     return (
-      <div className={isFirst ? '' : 'pt-6'}>
-        <div className="px-3 mb-2 text-xs font-medium text-ash-gray">
+      <div className={isFirst ? '' : 'pt-5'}>
+        <div className="px-3 mb-1.5 text-xs font-medium text-ash-gray">
           {title}
         </div>
         <nav className="space-y-0.5" aria-label={title}>
@@ -225,7 +215,6 @@ export function Sidebar() {
       }`}
     >
       <div className="flex flex-col flex-1 overflow-y-auto overscroll-contain">
-        {/* Brand Identity Header & Collapse Toggle */}
         <div
           className={`h-14 border-b border-sand-border flex items-center shrink-0 bg-warm-cream ${
             isCollapsed ? 'px-2 justify-center' : 'px-4 justify-between'
@@ -252,7 +241,7 @@ export function Sidebar() {
                     Sedaya HQ
                   </span>
                   <span className="text-xs text-ash-gray block mt-1 leading-none truncate">
-                    Marketing & Riset
+                    Branding & Marketing
                   </span>
                 </div>
               </Link>
@@ -269,16 +258,15 @@ export function Sidebar() {
           )}
         </div>
 
-        {/* Navigation Groups */}
         <div className={`py-4 ${isCollapsed ? 'px-2' : 'px-3'}`}>
-          {renderSection('Operasional utama', mainNav, true)}
-          {renderSection('Branding & riset', brandingNav)}
-          {renderSection('Marketing lapangan', offlineNav)}
-          {renderSection('Sistem & laporan', systemNav)}
+          {renderSection('Ringkasan', overviewNav, true)}
+          {renderSection('Digital & konten', digitalNav)}
+          {renderSection('Proyek & NUP', projectNav)}
+          {renderSection('Offline marketing', offlineNav)}
+          {renderSection('Laporan & sistem', reportNav)}
         </div>
       </div>
 
-      {/* User Footer Profile */}
       <div
         className={`border-t border-sand-border bg-warm-cream shrink-0 ${
           isCollapsed ? 'p-2' : 'p-3'
@@ -316,7 +304,7 @@ export function Sidebar() {
                 </p>
                 <p className="text-xs text-ash-gray truncate">
                   {profile?.position ||
-                    (profile?.role === 'leader' ? 'Leader / SPV' : 'Officer')}
+                    (profile?.role === 'leader' ? 'Branding & Marketing' : 'Officer')}
                 </p>
               </div>
             </div>

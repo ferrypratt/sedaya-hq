@@ -1,10 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
+const LOCAL_FIRST_MODULES = new Set([
+  'sedaya_nup_records',
+  'sedaya_open_booth',
+  'sedaya_content_ideas',
+  'sedaya_channel_insights',
+  'sedaya_market_research',
+  'sedaya_siteplan_meta',
+  'sedaya_leads',
+  'sedaya_competitors',
+  'sedaya_unit_kavling',
+  'sedaya_audit_logs',
+  'sedaya_report_runs',
+  'sedaya_settings_profiles',
+  'sedaya_settings_projects',
+  'sedaya_settings_channels',
+  'sedaya_quarterly_targets',
+  'sedaya_sidebar_collapsed',
+]);
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const moduleName = searchParams.get('module');
+    if (!moduleName) {
+      return NextResponse.json({ success: false, error: 'Missing module' }, { status: 400 });
+    }
+
+    if (LOCAL_FIRST_MODULES.has(moduleName)) {
+      return NextResponse.json({ success: true, data: [] });
+    }
+
     const supabase = await createClient();
 
     if (moduleName === 'sedaya_activities') {
@@ -29,7 +56,6 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ success: false, error: error.message }, { status: 400 });
       }
 
-      // Group by project_id
       const grouped: Record<string, unknown[]> = {};
       (data || []).forEach((row) => {
         if (!grouped[row.project_id]) grouped[row.project_id] = [];
@@ -70,47 +96,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, data: data || [] });
     }
 
-    if (moduleName === 'sedaya_marketing_plans') {
-      const { data, error } = await supabase
-        .from('marketing_plans')
-        .select('*, items:plan_items(*)')
-        .order('period_start', { ascending: false });
-
-      if (error) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
-      }
-      return NextResponse.json({ success: true, data: data || [] });
-    }
-
-    if (moduleName === 'sedaya_evaluations') {
-      const { data, error } = await supabase
-        .from('evaluations')
-        .select('*, items:evaluation_items(*)')
-        .order('period_start', { ascending: false });
-
-      if (error) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
-      }
-      return NextResponse.json({ success: true, data: data || [] });
-    }
-
     if (moduleName === 'sedaya_offline_events') {
       const { data, error } = await supabase
         .from('events')
         .select('*, pic:profiles(*), project:projects(*)')
         .order('start_date', { ascending: false });
-
-      if (error) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
-      }
-      return NextResponse.json({ success: true, data: data || [] });
-    }
-
-    if (moduleName === 'sedaya_sales_support') {
-      const { data, error } = await supabase
-        .from('sales_support_requests')
-        .select('*, pic:profiles(*), project:projects(*)')
-        .order('request_date', { ascending: false });
 
       if (error) {
         return NextResponse.json({ success: false, error: error.message }, { status: 400 });
@@ -142,18 +132,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, data: data || [] });
     }
 
-    if (moduleName === 'sedaya_campaigns') {
-      const { data, error } = await supabase
-        .from('campaigns')
-        .select('*')
-        .order('period_start', { ascending: false });
-
-      if (error) {
-        return NextResponse.json({ success: true, data: [] });
-      }
-      return NextResponse.json({ success: true, data: data || [] });
-    }
-
     return NextResponse.json({ success: false, error: 'Unknown module' }, { status: 400 });
   } catch (err) {
     return NextResponse.json(
@@ -167,6 +145,15 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { module: moduleName, item, items } = body;
+
+    if (!moduleName) {
+      return NextResponse.json({ success: false, error: 'Missing module' }, { status: 400 });
+    }
+
+    if (LOCAL_FIRST_MODULES.has(moduleName)) {
+      return NextResponse.json({ success: true, message: 'Stored locally' });
+    }
+
     const supabase = await createClient();
 
     if (moduleName === 'sedaya_activities') {
@@ -177,6 +164,7 @@ export async function POST(request: NextRequest) {
         const copy = { ...a };
         delete copy.pic;
         delete copy.project;
+        delete copy.channel;
         return copy;
       };
 
@@ -261,6 +249,7 @@ export async function POST(request: NextRequest) {
         const copy = { ...c };
         delete copy.pic;
         delete copy.project;
+        delete copy.channel;
         return copy;
       };
 
@@ -275,88 +264,6 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: error.message }, { status: 400 });
       }
       return NextResponse.json({ success: true, data });
-    }
-
-    if (moduleName === 'sedaya_marketing_plans') {
-      const target = item || (Array.isArray(items) ? items : null);
-      if (!target) return NextResponse.json({ success: false, error: 'Missing item' }, { status: 400 });
-
-      const planList = Array.isArray(target) ? target : [target];
-      const plansPayload: Record<string, unknown>[] = [];
-      const itemsPayload: Record<string, unknown>[] = [];
-
-      for (const p of planList) {
-        const planCopy = { ...p };
-        const rawItems = Array.isArray(planCopy.items) ? planCopy.items : [];
-        delete planCopy.items;
-        delete planCopy.creator;
-        plansPayload.push(planCopy);
-
-        for (const it of rawItems) {
-          const itemCopy = { ...it };
-          delete itemCopy.pic;
-          delete itemCopy.project;
-          itemsPayload.push(itemCopy);
-        }
-      }
-
-      const { error: planError } = await supabase
-        .from('marketing_plans')
-        .upsert(plansPayload, { onConflict: 'id' });
-
-      if (planError) {
-        return NextResponse.json({ success: false, error: planError.message }, { status: 400 });
-      }
-
-      if (itemsPayload.length > 0) {
-        const { error: itemsError } = await supabase
-          .from('plan_items')
-          .upsert(itemsPayload, { onConflict: 'id' });
-        if (itemsError) {
-          return NextResponse.json({ success: false, error: itemsError.message }, { status: 400 });
-        }
-      }
-
-      return NextResponse.json({ success: true, plans: plansPayload.length, items: itemsPayload.length });
-    }
-
-    if (moduleName === 'sedaya_evaluations') {
-      const target = item || (Array.isArray(items) ? items : null);
-      if (!target) return NextResponse.json({ success: false, error: 'Missing item' }, { status: 400 });
-
-      const evalList = Array.isArray(target) ? target : [target];
-      const evalsPayload: Record<string, unknown>[] = [];
-      const itemsPayload: Record<string, unknown>[] = [];
-
-      for (const ev of evalList) {
-        const evalCopy = { ...ev };
-        const rawItems = Array.isArray(evalCopy.items) ? evalCopy.items : [];
-        delete evalCopy.items;
-        evalsPayload.push(evalCopy);
-
-        for (const it of rawItems) {
-          itemsPayload.push({ ...it });
-        }
-      }
-
-      const { error: evalError } = await supabase
-        .from('evaluations')
-        .upsert(evalsPayload, { onConflict: 'id' });
-
-      if (evalError) {
-        return NextResponse.json({ success: false, error: evalError.message }, { status: 400 });
-      }
-
-      if (itemsPayload.length > 0) {
-        const { error: itemsError } = await supabase
-          .from('evaluation_items')
-          .upsert(itemsPayload, { onConflict: 'id' });
-        if (itemsError) {
-          return NextResponse.json({ success: false, error: itemsError.message }, { status: 400 });
-        }
-      }
-
-      return NextResponse.json({ success: true, evaluations: evalsPayload.length });
     }
 
     if (moduleName === 'sedaya_offline_events') {
@@ -374,30 +281,6 @@ export async function POST(request: NextRequest) {
 
       const { data, error } = await supabase
         .from('events')
-        .upsert(payload, { onConflict: 'id' })
-        .select();
-
-      if (error) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
-      }
-      return NextResponse.json({ success: true, data });
-    }
-
-    if (moduleName === 'sedaya_sales_support') {
-      const target = item || (Array.isArray(items) ? items : null);
-      if (!target) return NextResponse.json({ success: false, error: 'Missing item' }, { status: 400 });
-
-      const sanitizeSupport = (s: Record<string, unknown>) => {
-        const copy = { ...s };
-        delete copy.pic;
-        delete copy.project;
-        return copy;
-      };
-
-      const payload = Array.isArray(target) ? target.map(sanitizeSupport) : sanitizeSupport(target);
-
-      const { data, error } = await supabase
-        .from('sales_support_requests')
         .upsert(payload, { onConflict: 'id' })
         .select();
 
@@ -477,17 +360,18 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
+    if (LOCAL_FIRST_MODULES.has(moduleName)) {
+      return NextResponse.json({ success: true, message: `Deleted ${id} locally` });
+    }
+
     const supabase = await createClient();
 
     const moduleTableMap: Record<string, string> = {
       sedaya_activities: 'daily_activities',
       sedaya_content_items: 'content_items',
       sedaya_offline_events: 'events',
-      sedaya_sales_support: 'sales_support_requests',
       sedaya_sosialisasi: 'sosialisasi_assists',
       sedaya_marketing_props: 'marketing_props',
-      sedaya_marketing_plans: 'marketing_plans',
-      sedaya_evaluations: 'evaluations',
     };
 
     const targetTable = moduleTableMap[moduleName];
@@ -509,4 +393,3 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
-

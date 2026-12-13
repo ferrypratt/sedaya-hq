@@ -30,6 +30,17 @@ import {
 } from 'lucide-react';
 
 const CATEGORY_LABELS: Record<string, string> = {
+  monitoring_kanal: 'Monitoring Kanal Digital',
+  update_siteplan: 'Update Siteplan',
+  konten_harian: 'Riset, Ide & Konten Harian',
+  riset_pasar: 'Riset Pasar',
+  offline_event: 'Offline: Event',
+  offline_props: 'Offline: Alat Peraga',
+  offline_booth: 'Offline: Open Booth',
+  offline_sosialisasi: 'Offline: Sosialisasi',
+  update_nup: 'Update Daftar NUP',
+  leads_tracker: 'Leads Tracker',
+  reporting_monitoring: 'Weekly / Monthly Report',
   content_production: 'Produksi Konten',
   design: 'Desain Grafis',
   copywriting: 'Copywriting',

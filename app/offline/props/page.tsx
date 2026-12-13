@@ -140,9 +140,9 @@ export default function MarketingPropsPage() {
         <OfflineNavTabs />
 
         <PageHeader
-          eyebrow="Offline Marketing • Reklame & OOH Media"
-          title="Alat Peraga & Reklame Fisik (Props)"
-          description="Manajemen inventaris baliho, spanduk jalan, umbul-umbul, banner, vendor percetakan, dan pemantauan kondisi fisik reklame."
+          eyebrow="Offline Marketing • Materi Fisik & Cetak"
+          title="Alat Peraga Marketing"
+          description="Manajemen stok, produksi, dan pemasangan Banner, Spanduk, Flyer, Brosur, Umbul-umbul, X-Banner, dan Baliho seluruh proyek."
           actions={
             <button
               type="button"

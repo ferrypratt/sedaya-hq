@@ -9,7 +9,7 @@ import {
   INITIAL_UNIT_SNAPSHOTS,
   INITIAL_KOS_SNAPSHOTS,
 } from '@/lib/data/seed-data';
-import { Project, UnitSnapshot, KosSnapshot } from '@/lib/types/database';
+import { Project, UnitSnapshot, KosSnapshot, SiteplanMeta } from '@/lib/types/database';
 import { usePersistentState, STORAGE_KEYS } from '@/lib/storage/persistence';
 import { QuickUnitSaleModal } from '@/components/modules/projects/quick-unit-sale-modal';
 import {
@@ -20,7 +20,9 @@ import {
   MapPin,
   Table2,
   Plus,
-  Tag,
+  ExternalLink,
+  ClipboardList,
+  Map,
 } from 'lucide-react';
 import { InstagramIcon } from '@/components/shared/icons';
 
@@ -50,6 +52,10 @@ export default function ProjectsPage() {
   const [allKosSnapshots] = usePersistentState<Record<string, KosSnapshot[]>>(
     STORAGE_KEYS.KOS_SNAPSHOTS,
     INITIAL_KOS_SNAPSHOTS
+  );
+  const [siteplanMetaMap] = usePersistentState<Record<string, SiteplanMeta>>(
+    STORAGE_KEYS.SITEPLAN_META,
+    {}
   );
 
   const counts = {
@@ -134,20 +140,20 @@ export default function ProjectsPage() {
           </aside>
         )}
         <PageHeader
-          section="Portofolio & Inventaris"
-          meta={<span>{INITIAL_PROJECTS.length} Entitas Terdaftar</span>}
-          title="Proyek & Rekonsiliasi Unit"
-          description="Pantau posisi stok unit perumahan subsidi, progres KPR (Booking, SP3K, Akad), dan rekonsiliasi kapasitas master di Medan & Deli Serdang."
+          section="Siteplan & Stok Unit"
+          meta={<span>{INITIAL_PROJECTS.length} Proyek & Unit Bisnis</span>}
+          title="Update Siteplan Semua Proyek"
+          description="Kelola status kavling, tautan master siteplan, dan rekap ketersediaan unit seluruh proyek aktif, CozyKOS, serta proyek upcoming Sedaya Property."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleOpenSaleModal()}
                 className="btn-pill-terracotta text-xs py-2 px-3.5 inline-flex items-center gap-1.5 shadow-2xs"
-                title="Catat perubahan status unit (booking, SP3K, akad, cash) secara cepat"
+                title="Catat perubahan status kavling secara cepat"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ Catat Penjualan Unit</span>
+                <span>Update Status Unit</span>
               </button>
 
               <div className="inline-flex items-center p-1 rounded-full bg-warm-cream border border-sand-border">
@@ -395,31 +401,85 @@ export default function ProjectsPage() {
                     {isKos && (
                       <div className="p-3.5 rounded-xl bg-warm-cream border border-sand-border space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-stone-gray font-medium">Peran Entitas</span>
-                          <span className="font-semibold text-ink-black">Holding & Brand Induk</span>
+                          <span className="text-stone-gray font-medium">Unit Bisnis Kos</span>
+                          <span className="font-semibold text-ink-black">CozyKOS by Sedaya</span>
                         </div>
                         {kos && kos.latest ? (
                           <p className="text-xs text-stone-gray metric-mono">
-                            Okupansi: {kos.latest.terisi} / {project.total_units} ({kos.occupancyRate}%)
+                            Terisi: {kos.latest.terisi} / {project.total_units} kamar ({kos.occupancyRate}%) • Kosong: {kos.latest.belum_terisi}
                           </p>
                         ) : (
                           <p className="text-xs text-stone-gray">
-                            Pusat komunikasi korporat, portal web utama, dan kanal resmi grup.
+                            Denah kamar & status okupansi bulanan CozyKOS.
                           </p>
                         )}
                       </div>
                     )}
+
+                    {/* Upcoming Project Body */}
+                    {project.kind === 'upcoming' && (
+                      <div className="p-3.5 rounded-xl bg-warm-cream border border-sand-border space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-stone-gray font-medium">Status Pengembangan</span>
+                          <span className="font-semibold text-terracotta">Upcoming / Pre-Launch</span>
+                        </div>
+                        <p className="text-xs text-stone-gray">
+                          {project.total_units > 0
+                            ? `Rencana kapasitas ${project.total_units} unit.`
+                            : 'Kapasitas unit masih dalam finalisasi siteplan.'}
+                        </p>
+                        {(project.slug === 'grand-sevilla-2' || project.slug === 'grand-sevilla-3') && (
+                          <Link
+                            href="/nup"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-terracotta hover:underline"
+                          >
+                            <ClipboardList className="w-3.5 h-3.5" />
+                            <span>Buka Daftar NUP</span>
+                          </Link>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Siteplan Version & Link Strip */}
+                    {(() => {
+                      const sp = siteplanMetaMap[project.id];
+                      return (
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-stone-gray px-3 py-2 rounded-lg bg-paper-white border border-sand-border">
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <Map className="w-3.5 h-3.5 text-ash-gray shrink-0" />
+                            <span className="truncate">
+                              {sp
+                                ? `Siteplan ${sp.version_label || 'Terbaru'} (${sp.last_updated_date})`
+                                : 'File master siteplan belum ditautkan'}
+                            </span>
+                          </span>
+                          {sp?.siteplan_url && (
+                            <a
+                              href={sp.siteplan_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-bold text-terracotta hover:underline shrink-0"
+                            >
+                              <span>Buka</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="pt-4 mt-4 border-t border-sand-border flex items-center justify-between">
                     <span className="metric-mono text-xs font-semibold text-stone-gray">
-                      Kapasitas: {project.total_units} {project.unit_label}
+                      {project.total_units > 0
+                        ? `Kapasitas: ${project.total_units} ${project.unit_label}`
+                        : 'Kapasitas: TBD'}
                     </span>
                     <Link
                       href={`/projects/${project.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-black hover:text-violet-pulse transition-colors py-1"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-black hover:text-terracotta transition-colors py-1"
                     >
-                      <span>Rincian Funnel</span>
+                      <span>Update Siteplan</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>

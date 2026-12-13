@@ -8,29 +8,33 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
-  Target,
-  FileSpreadsheet,
   Share2,
   FileText,
   Settings,
-  Tag,
-  ExternalLink,
-  PenTool,
   LayoutDashboard,
   UserCheck,
   Compass,
-  Palette,
-  BookOpen,
+  ClipboardList,
+  Store,
+  Megaphone,
+  CalendarClock,
+  Users,
 } from 'lucide-react';
 import { INITIAL_PROJECTS, INITIAL_ACTIVITIES } from '@/lib/data/seed-data';
 import { INITIAL_CONTENT_ITEMS } from '@/lib/data/seed-plans-content';
-import { INITIAL_CAMPAIGNS } from '@/lib/data/seed-campaigns';
 import { usePersistentState, STORAGE_KEYS } from '@/lib/storage/persistence';
-import { DailyActivity, ContentItem, Campaign, LeadRecord } from '@/lib/types/database';
+import { DailyActivity, ContentItem, LeadRecord, NupRecord } from '@/lib/types/database';
 
 interface PaletteItem {
   id: string;
-  category: 'Aksi cepat' | 'Navigasi' | 'Proyek' | 'Aktivitas live' | 'Kampanye & konten' | 'Prospek live';
+  category:
+    | 'Aksi cepat'
+    | 'Navigasi'
+    | 'Siteplan proyek'
+    | 'Daily report'
+    | 'Konten harian'
+    | 'Leads live'
+    | 'NUP live';
   title: string;
   subtitle?: string;
   icon: typeof Search;
@@ -53,11 +57,8 @@ export function CommandPalette() {
     STORAGE_KEYS.CONTENT_ITEMS,
     INITIAL_CONTENT_ITEMS
   );
-  const [campaigns] = usePersistentState<Campaign[]>(
-    STORAGE_KEYS.CAMPAIGNS,
-    INITIAL_CAMPAIGNS
-  );
   const [leads] = usePersistentState<LeadRecord[]>(STORAGE_KEYS.LEADS, []);
+  const [nupRecords] = usePersistentState<NupRecord[]>(STORAGE_KEYS.NUP_RECORDS, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -98,58 +99,42 @@ export function CommandPalette() {
     const baseItems: PaletteItem[] = [
       // Aksi cepat
       {
-        id: 'act-new-activity',
+        id: 'act-daily-report',
         category: 'Aksi cepat',
-        title: 'Catat aktivitas harian baru',
-        subtitle: 'Buka formulir pencatatan tugas operasional',
+        title: 'Catat Daily Report pekerjaan',
+        subtitle: 'Input tugas harian & salin format ke WhatsApp grup Daily Report',
         icon: Plus,
         href: '/activities',
       },
       {
+        id: 'act-nup',
+        category: 'Aksi cepat',
+        title: 'Tambah pendaftar NUP (Grand Sevilla Tahap II & III)',
+        subtitle: 'Catat nomor urut pemesanan & status verifikasi',
+        icon: ClipboardList,
+        href: '/nup',
+      },
+      {
         id: 'act-new-lead',
         category: 'Aksi cepat',
-        title: 'Tambah prospek & pantau berkas KPR',
-        subtitle: 'Catat lead masuk, jadwal survey, dan checklist bank FLPP',
+        title: 'Catat leads baru dari kanal digital',
+        subtitle: 'Atribusi spesifik akun IG, TikTok, Website, GMB, atau YouTube',
         icon: UserCheck,
         href: '/leads',
       },
       {
-        id: 'act-new-sale',
+        id: 'act-siteplan',
         category: 'Aksi cepat',
-        title: 'Catat penjualan atau ubah status kavling',
-        subtitle: 'Update booking, SP3K, akad, atau cash keras proyek',
-        icon: Tag,
+        title: 'Update siteplan & status kavling',
+        subtitle: 'Perbarui ketersediaan unit semua proyek & CozyKOS',
+        icon: Building2,
         href: '/projects',
-      },
-      {
-        id: 'act-marketing-studio',
-        category: 'Aksi cepat',
-        title: 'Buka marketing studio',
-        subtitle: 'Buat naskah Reels/TikTok, copy Carousel, dan teks iklan',
-        icon: PenTool,
-        href: '/content/studio',
-      },
-      {
-        id: 'act-public-katalog',
-        category: 'Aksi cepat',
-        title: 'Buka E-Katalog properti publik',
-        subtitle: 'Katalog rumah subsidi & kalkulator KPR siap kirim WA',
-        icon: BookOpen,
-        href: '/katalog',
-      },
-      {
-        id: 'act-public-portal',
-        category: 'Aksi cepat',
-        title: 'Buka portal eksekutif publik',
-        subtitle: 'Ringkasan stok & aktivitas tanpa login untuk direksi',
-        icon: ExternalLink,
-        href: '/public',
       },
       {
         id: 'act-reports-pdf',
         category: 'Aksi cepat',
-        title: 'Cetak laporan PDF resmi A4',
-        subtitle: 'Generator dokumen rekapitulasi operasional live',
+        title: 'Cetak Weekly & Monthly Report PDF',
+        subtitle: 'Laporan resmi bergaya agency (#a03033) siap kirim manajemen',
         icon: FileText,
         href: '/reports',
       },
@@ -158,133 +143,130 @@ export function CommandPalette() {
       {
         id: 'nav-dashboard',
         category: 'Navigasi',
-        title: 'Ikhtisar operasional',
-        subtitle: 'Pusat pantauan stok, aktivitas PIC, dan kanal',
+        title: 'Ikhtisar harian',
+        subtitle: 'Ringkasan 9 workflow Branding & Marketing',
         icon: LayoutDashboard,
         href: '/',
       },
       {
-        id: 'nav-projects',
+        id: 'nav-channels',
         category: 'Navigasi',
-        title: 'Proyek & rekonsiliasi unit',
-        subtitle: 'Status unit, matriks kavling, dan CozyKOS',
-        icon: Building2,
-        href: '/projects',
+        title: 'Performa kanal digital',
+        subtitle: 'Instagram, TikTok, YouTube, Google Maps, Website',
+        icon: Share2,
+        href: '/channels',
+      },
+      {
+        id: 'nav-content',
+        category: 'Navigasi',
+        title: 'Konten harian (Riset, Ide & Eksekusi)',
+        subtitle: 'Bank ide, produksi konten, dan kalender tayang seluruh proyek',
+        icon: CalendarDays,
+        href: '/content',
       },
       {
         id: 'nav-leads',
         category: 'Navigasi',
-        title: 'Prospek & pemberkasan KPR',
-        subtitle: 'Pipeline prospek CRO dan checklist dokumen bank',
+        title: 'Leads tracker',
+        subtitle: 'Pantauan leads digital & pipeline follow up',
         icon: UserCheck,
         href: '/leads',
       },
       {
         id: 'nav-research',
         category: 'Navigasi',
-        title: 'Riset kompetitor & pasar',
-        subtitle: 'Perbandingan harga, promo, dan spesifikasi kompetitor',
+        title: 'Riset pasar',
+        subtitle: 'Pemetaan kompetitor & catatan insight pasar',
         icon: Compass,
         href: '/research',
       },
       {
-        id: 'nav-campaigns',
+        id: 'nav-projects',
         category: 'Navigasi',
-        title: 'Kampanye promo & link WA tracking',
-        subtitle: 'Anggaran promo, aset kreatif, dan pembuat UTM',
-        icon: Tag,
-        href: '/campaigns',
+        title: 'Siteplan proyek',
+        subtitle: 'Update siteplan & matriks kavling seluruh proyek',
+        icon: Building2,
+        href: '/projects',
       },
       {
-        id: 'nav-brand-hub',
+        id: 'nav-nup',
         category: 'Navigasi',
-        title: 'Brand hub & aset identitas',
-        subtitle: 'Logo, palet warna AA, tipografi, dan USP proyek',
-        icon: Palette,
-        href: '/brand-hub',
+        title: 'Daftar NUP upcoming',
+        subtitle: 'Grand Sevilla Tahap II & Tahap III',
+        icon: ClipboardList,
+        href: '/nup',
+      },
+      {
+        id: 'nav-offline-events',
+        category: 'Navigasi',
+        title: 'Offline: Event',
+        subtitle: 'Agenda event & pameran proyek',
+        icon: CalendarClock,
+        href: '/offline/events',
+      },
+      {
+        id: 'nav-offline-props',
+        category: 'Navigasi',
+        title: 'Offline: Alat peraga marketing',
+        subtitle: 'Banner, spanduk, flyer, brosur, dan baliho',
+        icon: Megaphone,
+        href: '/offline/props',
+      },
+      {
+        id: 'nav-offline-booth',
+        category: 'Navigasi',
+        title: 'Offline: Open booth',
+        subtitle: 'Jadwal jaga booth, pengunjung, dan leads lapangan',
+        icon: Store,
+        href: '/offline/open-booth',
+      },
+      {
+        id: 'nav-offline-sosialisasi',
+        category: 'Navigasi',
+        title: 'Offline: Sosialisasi',
+        subtitle: 'Kunjungan instansi, pabrik, dan komunitas',
+        icon: Users,
+        href: '/offline/sosialisasi',
       },
       {
         id: 'nav-activities',
         category: 'Navigasi',
-        title: 'Aktivitas harian tim',
-        subtitle: 'Daftar eksekusi harian Ferry & Ziyad',
+        title: 'Daily report pekerjaan',
+        subtitle: 'Log harian & salin ringkasan WhatsApp grup Daily Report',
         icon: CalendarCheck,
         href: '/activities',
       },
       {
-        id: 'nav-content',
-        category: 'Navigasi',
-        title: 'Kalender konten',
-        subtitle: 'Jadwal produksi dan publikasi media sosial',
-        icon: CalendarDays,
-        href: '/content',
-      },
-      {
-        id: 'nav-plans',
-        category: 'Navigasi',
-        title: 'Rencana marketing & KPI',
-        subtitle: 'Matriks program mingguan dan bulanan',
-        icon: Target,
-        href: '/plans',
-      },
-      {
-        id: 'nav-evaluations',
-        category: 'Navigasi',
-        title: 'Evaluasi kinerja tim',
-        subtitle: 'Retrospektif dan rasio penyelesaian live',
-        icon: FileSpreadsheet,
-        href: '/evaluations',
-      },
-      {
-        id: 'nav-channels',
-        category: 'Navigasi',
-        title: 'Kanal digital',
-        subtitle: 'Instagram, TikTok, Website, Google Maps, YouTube',
-        icon: Share2,
-        href: '/channels',
-      },
-      {
         id: 'nav-settings',
         category: 'Navigasi',
-        title: 'Pengaturan & master data',
-        subtitle: 'Kelola PIC, proyek, saluran, target, dan audit log',
+        title: 'Pengaturan',
+        subtitle: 'Kelola daftar PIC, proyek, kanal, dan audit log',
         icon: Settings,
         href: '/settings',
       },
     ];
 
-    // Real projects dynamically derived from INITIAL_PROJECTS (zero stale counts / zero 404 slugs)
     const projectItems: PaletteItem[] = INITIAL_PROJECTS.map((proj) => ({
       id: `proj-${proj.slug}`,
-      category: 'Proyek',
+      category: 'Siteplan proyek',
       title: proj.name,
-      subtitle: `${proj.total_units} ${proj.unit_label} • ${proj.location}`,
+      subtitle: `${proj.total_units > 0 ? `${proj.total_units} ${proj.unit_label}` : 'Upcoming'} • ${proj.location}`,
       icon: Building2,
       href: `/projects/${proj.slug}`,
     }));
 
-    // Live cross-module items searchable when typing
-    const liveActivityItems: PaletteItem[] = activities.slice(0, 12).map((act) => ({
+    const liveActivityItems: PaletteItem[] = activities.slice(0, 10).map((act) => ({
       id: `live-act-${act.id}`,
-      category: 'Aktivitas live',
+      category: 'Daily report',
       title: act.title,
       subtitle: `${act.activity_date} • ${act.pic?.full_name || 'PIC'} • ${act.status}`,
       icon: CalendarCheck,
       href: '/activities',
     }));
 
-    const liveCampaignItems: PaletteItem[] = campaigns.slice(0, 8).map((camp) => ({
-      id: `live-camp-${camp.id}`,
-      category: 'Kampanye & konten',
-      title: camp.title,
-      subtitle: `Kampanye • ${camp.period_start} s/d ${camp.period_end}`,
-      icon: Tag,
-      href: '/campaigns',
-    }));
-
     const liveContentItems: PaletteItem[] = contentItems.slice(0, 8).map((item) => ({
       id: `live-content-${item.id}`,
-      category: 'Kampanye & konten',
+      category: 'Konten harian',
       title: item.title,
       subtitle: `Konten ${item.format} • ${item.publish_date}`,
       icon: CalendarDays,
@@ -293,32 +275,40 @@ export function CommandPalette() {
 
     const liveLeadItems: PaletteItem[] = leads.slice(0, 10).map((lead) => ({
       id: `live-lead-${lead.id}`,
-      category: 'Prospek live',
+      category: 'Leads live',
       title: `${lead.full_name} (${lead.phone})`,
-      subtitle: `Stage: ${lead.stage} • CRO: ${lead.cro_name}`,
+      subtitle: `Stage: ${lead.stage} • ${lead.channel_label || lead.source}`,
       icon: UserCheck,
       href: '/leads',
+    }));
+
+    const liveNupItems: PaletteItem[] = nupRecords.slice(0, 10).map((nup) => ({
+      id: `live-nup-${nup.id}`,
+      category: 'NUP live',
+      title: `${nup.nup_number} - ${nup.buyer_name}`,
+      subtitle: `${nup.phone} • Status: ${nup.status}`,
+      icon: ClipboardList,
+      href: '/nup',
     }));
 
     return [
       ...baseItems,
       ...projectItems,
+      ...liveNupItems,
       ...liveLeadItems,
       ...liveActivityItems,
-      ...liveCampaignItems,
       ...liveContentItems,
     ];
-  }, [activities, campaigns, contentItems, leads]);
+  }, [activities, contentItems, leads, nupRecords]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      // Show concise default set (actions + nav + projects) without flooding with raw records
       return items.filter(
         (item) =>
           item.category === 'Aksi cepat' ||
           item.category === 'Navigasi' ||
-          item.category === 'Proyek'
+          item.category === 'Siteplan proyek'
       );
     }
     return items.filter(
@@ -370,7 +360,6 @@ export function CommandPalette() {
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDownList}
       >
-        {/* Search Input Bar */}
         <div className="flex items-center gap-3 px-4 h-14 border-b border-sand-border bg-warm-cream">
           <Search className="w-4 h-4 text-ash-gray shrink-0" strokeWidth={1.5} />
           <input
@@ -381,8 +370,8 @@ export function CommandPalette() {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Cari menu, proyek, aktivitas, atau nama prospek"
-            aria-label="Cari menu, proyek, aktivitas, atau nama prospek"
+            placeholder="Cari menu, proyek, NUP, konten, atau nama lead"
+            aria-label="Cari menu, proyek, NUP, konten, atau nama lead"
             className="w-full bg-transparent text-sm text-ink-black placeholder:text-ash-gray focus-visible:outline-2 focus-visible:outline-terracotta rounded"
           />
           <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-paper-white border border-sand-border text-xs metric-mono text-ash-gray">
@@ -390,7 +379,6 @@ export function CommandPalette() {
           </kbd>
         </div>
 
-        {/* Results List */}
         <div className="overflow-y-auto p-2 space-y-0.5">
           {filteredItems.length === 0 ? (
             <div className="py-10 text-center text-sm text-stone-gray">
@@ -443,7 +431,6 @@ export function CommandPalette() {
           )}
         </div>
 
-        {/* Footer shortcuts */}
         <div className="px-4 py-2.5 bg-warm-cream border-t border-sand-border flex items-center justify-between text-xs text-ash-gray">
           <span>Gunakan panah atas/bawah dan Enter untuk memilih</span>
           <span className="hidden sm:inline metric-mono">⌘K / Ctrl+K</span>

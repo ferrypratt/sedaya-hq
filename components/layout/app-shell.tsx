@@ -12,36 +12,31 @@ import { CommandPalette, openCommandPalette } from '@/components/ui/command-pale
 const emptySubscribe = () => () => {};
 
 const ROUTE_LABELS: Record<string, { group: string; label: string }> = {
-  '/': { group: 'Operasional', label: 'Ikhtisar portofolio' },
-  '/activities': { group: 'Operasional', label: 'Aktivitas harian' },
-  '/projects': { group: 'Operasional', label: 'Proyek & rekonsiliasi unit' },
-  '/leads': { group: 'Operasional', label: 'Prospek & pemberkasan KPR' },
-  '/plans': { group: 'Operasional', label: 'Rencana marketing' },
-  '/evaluations': { group: 'Operasional', label: 'Evaluasi kinerja' },
-  '/content': { group: 'Operasional', label: 'Kalender konten' },
-  '/content/studio': { group: 'Branding & riset', label: 'Marketing studio' },
-  '/campaigns': { group: 'Branding & riset', label: 'Kampanye promo' },
-  '/research': { group: 'Branding & riset', label: 'Riset kompetitor' },
-  '/brand-hub': { group: 'Branding & riset', label: 'Brand hub & aset' },
-  '/channels': { group: 'Operasional', label: 'Kanal digital' },
-  '/offline/events': { group: 'Marketing lapangan', label: 'Event & pameran' },
-  '/offline/sales-support': { group: 'Marketing lapangan', label: 'Dukungan sales' },
-  '/offline/sosialisasi': { group: 'Marketing lapangan', label: 'Sosialisasi' },
-  '/offline/props': { group: 'Marketing lapangan', label: 'Materi & baliho' },
-  '/import': { group: 'Sistem & laporan', label: 'Import data' },
-  '/reports': { group: 'Sistem & laporan', label: 'Laporan PDF' },
-  '/settings': { group: 'Sistem & laporan', label: 'Pengaturan & master data' },
+  '/': { group: 'Ringkasan', label: 'Ikhtisar harian' },
+  '/channels': { group: 'Digital & konten', label: 'Performa kanal digital' },
+  '/content': { group: 'Digital & konten', label: 'Riset, ide & konten harian' },
+  '/leads': { group: 'Digital & konten', label: 'Leads tracker digital' },
+  '/research': { group: 'Digital & konten', label: 'Riset pasar & kompetitor' },
+  '/projects': { group: 'Proyek & NUP', label: 'Siteplan semua proyek' },
+  '/nup': { group: 'Proyek & NUP', label: 'Daftar NUP upcoming' },
+  '/offline/events': { group: 'Offline marketing', label: 'Event' },
+  '/offline/props': { group: 'Offline marketing', label: 'Alat peraga marketing' },
+  '/offline/open-booth': { group: 'Offline marketing', label: 'Open booth' },
+  '/offline/sosialisasi': { group: 'Offline marketing', label: 'Sosialisasi' },
+  '/activities': { group: 'Laporan', label: 'Daily report pekerjaan' },
+  '/reports': { group: 'Laporan', label: 'Weekly & monthly report' },
+  '/settings': { group: 'Sistem', label: 'Pengaturan master data' },
 };
 
 function resolveRouteMeta(pathname: string) {
   if (ROUTE_LABELS[pathname]) return ROUTE_LABELS[pathname];
   if (pathname.startsWith('/projects/')) {
-    return { group: 'Proyek & unit', label: 'Detail inventaris & kavling' };
+    return { group: 'Siteplan proyek', label: 'Update siteplan & kavling' };
   }
   if (pathname.startsWith('/channels/')) {
-    return { group: 'Kanal digital', label: 'Performa kanal' };
+    return { group: 'Performa kanal digital', label: 'Detail metrik kanal' };
   }
-  return { group: 'Sedaya HQ', label: 'Workspace operasional' };
+  return { group: 'Sedaya HQ', label: 'Branding & Marketing' };
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -56,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         month: 'short',
         year: 'numeric',
       }).format(new Date()),
-    () => 'Okt 2026'
+    () => ''
   );
 
   return (
@@ -69,7 +64,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileNav />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Desktop Quiet Top Bar (56px height on 4px grid) */}
         <header className="hidden md:flex items-center justify-between h-14 px-6 lg:px-8 border-b border-sand-border bg-paper-white sticky top-0 z-30">
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs min-w-0">
             <span className="text-ash-gray truncate">{routeMeta.group}</span>
@@ -95,15 +89,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </kbd>
             </button>
             <SyncStatusIndicator />
-            <span className="hidden lg:inline-flex items-center metric-mono text-xs text-stone-gray h-9 px-2.5 rounded-lg bg-warm-cream border border-sand-border">
-              {todayFormatted}
-            </span>
+            {todayFormatted && (
+              <span className="hidden lg:inline-flex items-center metric-mono text-xs text-stone-gray h-9 px-2.5 rounded-lg bg-warm-cream border border-sand-border">
+                {todayFormatted}
+              </span>
+            )}
             <Link
               href="/activities"
               className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-medium bg-terracotta text-paper-white hover:bg-terracotta-hover active:scale-[0.98] transition-[transform,background-color]"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>Catat aktivitas</span>
+              <span>Daily report</span>
             </Link>
           </div>
         </header>

@@ -10,8 +10,8 @@ import {
   INITIAL_UNIT_SNAPSHOTS,
   INITIAL_KOS_SNAPSHOTS,
 } from '@/lib/data/seed-data';
-import { Project, UnitSnapshot, KosSnapshot } from '@/lib/types/database';
-import { usePersistentState, STORAGE_KEYS, generateUUID } from '@/lib/storage/persistence';
+import { Project, UnitSnapshot, KosSnapshot, SiteplanMeta } from '@/lib/types/database';
+import { usePersistentState, STORAGE_KEYS, generateUUID, appendAuditLog } from '@/lib/storage/persistence';
 import {
   ArrowLeft,
   AlertTriangle,
@@ -19,6 +19,10 @@ import {
   History,
   MapPin,
   CheckCircle2,
+  Map,
+  ExternalLink,
+  ClipboardList,
+  Edit3,
 } from 'lucide-react';
 import { InstagramIcon } from '@/components/shared/icons';
 import {
@@ -38,6 +42,7 @@ interface ProjectDetailViewProps {
 export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   const isHousing = project.kind === 'active_project';
   const isKos = project.kind === 'business_unit';
+  const isUpcoming = project.kind === 'upcoming';
 
   const [allHousingSnapshots, setAllHousingSnapshots] = usePersistentState<
     Record<string, UnitSnapshot[]>
@@ -45,16 +50,69 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   const [allKosSnapshots, setAllKosSnapshots] = usePersistentState<
     Record<string, KosSnapshot[]>
   >(STORAGE_KEYS.KOS_SNAPSHOTS, INITIAL_KOS_SNAPSHOTS);
+  const [siteplanMetaMap, setSiteplanMetaMap] = usePersistentState<Record<string, SiteplanMeta>>(
+    STORAGE_KEYS.SITEPLAN_META,
+    {}
+  );
 
   const housingSnapshots = allHousingSnapshots[project.id] || [];
   const kosSnapshots = allKosSnapshots[project.id] || [];
+  const currentSiteplan = siteplanMetaMap[project.id];
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSiteplanModalOpen, setIsSiteplanModalOpen] = useState(false);
   const [newDate, setNewDate] = useState('2026-10-13');
+  const [siteplanForm, setSiteplanForm] = useState({
+    version_label: '',
+    siteplan_url: '',
+    last_updated_date: '',
+    updated_by: 'Ferry Pratama',
+    notes: '',
+  });
 
   useEffect(() => {
-    setNewDate(getClientTodayString());
+    const today = getClientTodayString();
+    setNewDate(today);
+    setSiteplanForm((prev) => ({
+      ...prev,
+      last_updated_date: prev.last_updated_date || today,
+    }));
   }, []);
+
+  const openSiteplanModal = () => {
+    const today = getClientTodayString();
+    setSiteplanForm({
+      version_label: currentSiteplan?.version_label || 'Rev terbaru',
+      siteplan_url: currentSiteplan?.siteplan_url || '',
+      last_updated_date: currentSiteplan?.last_updated_date || today,
+      updated_by: currentSiteplan?.updated_by || 'Ferry Pratama',
+      notes: currentSiteplan?.notes || '',
+    });
+    setIsSiteplanModalOpen(true);
+  };
+
+  const handleSaveSiteplanMeta = (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextMeta: SiteplanMeta = {
+      project_id: project.id,
+      version_label: siteplanForm.version_label.trim() || 'Terbaru',
+      siteplan_url: siteplanForm.siteplan_url.trim() || null,
+      last_updated_date: siteplanForm.last_updated_date || getClientTodayString(),
+      updated_by: siteplanForm.updated_by.trim() || 'Tim Branding',
+      notes: siteplanForm.notes.trim() || null,
+    };
+    setSiteplanMetaMap((prev) => ({
+      ...prev,
+      [project.id]: nextMeta,
+    }));
+    appendAuditLog(
+      nextMeta.updated_by || 'Tim Branding',
+      'Siteplan Proyek',
+      'Update master siteplan',
+      `${project.name} (${nextMeta.version_label})`
+    );
+    setIsSiteplanModalOpen(false);
+  };
 
   const latestHousing = housingSnapshots[0];
   const [formHousing, setFormHousing] = useState({
@@ -183,7 +241,11 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 text-xs text-stone-gray">
                 <span className="font-semibold uppercase tracking-[0.05em] text-ash-gray">
-                  {project.kind === 'active_project' ? 'Perumahan Subsidi' : 'Entitas Korporat'}
+                  {project.kind === 'active_project'
+                    ? 'Perumahan Aktif'
+                    : project.kind === 'business_unit'
+                    ? 'Unit Bisnis Kos'
+                    : 'Proyek Upcoming'}
                 </span>
                 <span aria-hidden="true" className="text-sand-border">
                   /
@@ -211,18 +273,78 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
               </div>
             </div>
 
-            {isHousing && (
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
               <button
                 type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="btn-pill-terracotta self-start sm:self-auto shadow-2xs"
+                onClick={openSiteplanModal}
+                className="btn-pill-ghost text-xs"
               >
-                <Plus className="w-4 h-4" />
-                <span>Catat Snapshot Inventaris</span>
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Update Link Siteplan</span>
               </button>
-            )}
+              {(isHousing || isKos) && (
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(true)}
+                  className="btn-pill-terracotta shadow-2xs text-xs"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{isKos ? 'Update Okupansi Kamar' : 'Catat Snapshot Unit'}</span>
+                </button>
+              )}
+              {(project.slug === 'grand-sevilla-2' || project.slug === 'grand-sevilla-3') && (
+                <Link href="/nup" className="btn-pill-terracotta text-xs">
+                  <ClipboardList className="w-4 h-4" />
+                  <span>Kelola Daftar NUP</span>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Master Siteplan Status Card (All Projects) */}
+        <section className="bento-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-warm-cream border border-sand-border flex items-center justify-center text-terracotta shrink-0">
+              <Map className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-bold text-ink-black">
+                  Dokumen Master Siteplan {project.name}
+                </h2>
+                <span className="text-[11px] font-bold metric-mono px-2 py-0.5 rounded-full bg-warm-cream border border-sand-border text-ink-black">
+                  {currentSiteplan?.version_label || 'Belum ada versi'}
+                </span>
+              </div>
+              <p className="text-xs text-stone-gray mt-1">
+                {currentSiteplan
+                  ? `Terakhir diperbarui ${currentSiteplan.last_updated_date} oleh ${currentSiteplan.updated_by || 'Tim Branding'}${currentSiteplan.notes ? ` • Catatan: ${currentSiteplan.notes}` : ''}`
+                  : 'Tautkan file Google Drive, PDF, atau gambar master siteplan agar mudah dicek dan di-update setiap hari.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {currentSiteplan?.siteplan_url && (
+              <a
+                href={currentSiteplan.siteplan_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-pill-primary text-xs"
+              >
+                <span>Buka File Siteplan</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={openSiteplanModal}
+              className="btn-pill-ghost text-xs"
+            >
+              <span>Edit Info</span>
+            </button>
+          </div>
+        </section>
 
         {/* Mandatory Unallocated Reconciliation Banner */}
         {isHousing && housingUnallocated !== 0 && (
@@ -484,25 +606,29 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
           </div>
         )}
 
-        {/* Corporate / Business Unit Detail View */}
+        {/* CozyKOS Business Unit Detail View */}
         {isKos && (
           <div className="card-clay p-6 space-y-4">
-            <h2 className="text-base font-bold text-ink-black">
-              Profil Entitas Korporat
-            </h2>
-            <p className="text-xs sm:text-sm text-stone-gray max-w-2xl leading-relaxed">
-              Entitas induk PT Sedaya Property yang menaungi komunikasi korporat, portal website utama, dan koordinasi lintas proyek di wilayah Medan serta Deli Serdang.
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-ink-black">
+                  Okupansi & Denah Kamar CozyKOS by Sedaya
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-gray max-w-2xl leading-relaxed mt-1">
+                  Pantauan jumlah kamar terisi, kosong, dan booking hold pada unit bisnis CozyKOS Medan Tembung ({project.total_units} kamar).
+                </p>
+              </div>
+            </div>
             {latestKos && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-warm-cream border border-sand-border">
-                  <span className="text-xs font-semibold text-stone-gray block">Terisi</span>
-                  <span className="metric-mono text-2xl font-bold text-ink-black mt-1 block">
+                <div className="p-4 rounded-xl bg-forest-surface border border-forest-border">
+                  <span className="text-xs font-semibold text-forest block">Terisi</span>
+                  <span className="metric-mono text-2xl font-bold text-forest mt-1 block">
                     {latestKos.terisi}
                   </span>
                 </div>
                 <div className="p-4 rounded-xl bg-warm-cream border border-sand-border">
-                  <span className="text-xs font-semibold text-stone-gray block">Kosong</span>
+                  <span className="text-xs font-semibold text-stone-gray block">Belum Terisi / Kosong</span>
                   <span className="metric-mono text-2xl font-bold text-ink-black mt-1 block">
                     {latestKos.belum_terisi}
                   </span>
@@ -517,6 +643,130 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
             )}
           </div>
         )}
+
+        {/* Upcoming Project View */}
+        {isUpcoming && (
+          <div className="card-clay p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-ink-black">
+                  Persiapan Siteplan & Pre-Launch ({project.name})
+                </h2>
+                <p className="text-xs sm:text-sm text-stone-gray mt-1">
+                  {project.total_units > 0
+                    ? `Estimasi kapasitas master: ${project.total_units} ${project.unit_label} di ${project.location}.`
+                    : `Proyek tahap persiapan di ${project.location}. Kapasitas unit dapat diperbarui setelah siteplan final disetujui.`}
+                </p>
+              </div>
+              {(project.slug === 'grand-sevilla-2' || project.slug === 'grand-sevilla-3') && (
+                <Link href="/nup" className="btn-pill-terracotta text-xs self-start sm:self-auto">
+                  <ClipboardList className="w-4 h-4" />
+                  <span>Buka Daftar NUP {project.name}</span>
+                </Link>
+              )}
+            </div>
+            {project.breakdown && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                {Object.entries(project.breakdown).map(([key, val]) => (
+                  <div key={key} className="p-3.5 rounded-xl bg-warm-cream border border-sand-border">
+                    <span className="text-[11px] font-semibold uppercase text-stone-gray block">
+                      {key.replaceAll('_', ' ')}
+                    </span>
+                    <span className="metric-mono text-xl font-bold text-ink-black mt-1 block">
+                      {val} unit
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Modal for Updating Siteplan Master Info */}
+        <Modal
+          open={isSiteplanModalOpen}
+          onClose={() => setIsSiteplanModalOpen(false)}
+          title={`Update Master Siteplan: ${project.name}`}
+          subtitle="Simpan tautan file terbaru dan catatan revisi siteplan proyek ini."
+        >
+          <form onSubmit={handleSaveSiteplanMeta} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-ink-black mb-1">
+                  Versi / Label Revisi
+                </label>
+                <input
+                  type="text"
+                  value={siteplanForm.version_label}
+                  onChange={(e) => setSiteplanForm({ ...siteplanForm, version_label: e.target.value })}
+                  placeholder="Contoh: Rev 12 Des 2026"
+                  required
+                  className="input-clay text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-ink-black mb-1">
+                  Tanggal Update
+                </label>
+                <input
+                  type="date"
+                  value={siteplanForm.last_updated_date}
+                  onChange={(e) => setSiteplanForm({ ...siteplanForm, last_updated_date: e.target.value })}
+                  required
+                  className="input-clay text-xs metric-mono"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-ink-black mb-1">
+                Tautan File Siteplan (Google Drive / Canva / PDF)
+              </label>
+              <input
+                type="url"
+                value={siteplanForm.siteplan_url}
+                onChange={(e) => setSiteplanForm({ ...siteplanForm, siteplan_url: e.target.value })}
+                placeholder="https://drive.google.com/..."
+                className="input-clay text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-ink-black mb-1">
+                Diperbarui Oleh
+              </label>
+              <input
+                type="text"
+                value={siteplanForm.updated_by}
+                onChange={(e) => setSiteplanForm({ ...siteplanForm, updated_by: e.target.value })}
+                placeholder="Nama PIC"
+                className="input-clay text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-ink-black mb-1">
+                Catatan Perubahan Siteplan
+              </label>
+              <textarea
+                rows={3}
+                value={siteplanForm.notes}
+                onChange={(e) => setSiteplanForm({ ...siteplanForm, notes: e.target.value })}
+                placeholder="Contoh: Update blok B4-B7 jadi booking, penyesuaian warna kavling terjual"
+                className="input-clay text-xs"
+              />
+            </div>
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsSiteplanModalOpen(false)}
+                className="btn-pill-ghost text-xs"
+              >
+                Batal
+              </button>
+              <button type="submit" className="btn-pill-terracotta text-xs">
+                Simpan Info Siteplan
+              </button>
+            </div>
+          </form>
+        </Modal>
 
         {/* Accessible Modal for Updating Inventory Snapshot */}
         <Modal

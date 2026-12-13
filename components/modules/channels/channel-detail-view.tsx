@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { Modal } from '@/components/ui/modal';
@@ -12,6 +12,7 @@ import {
   MetricDefinition,
 } from '@/lib/config/metrics';
 import { INITIAL_CHANNEL_INSIGHTS, CHANNEL_TREND_SERIES } from '@/lib/data/seed-channels';
+import { usePersistentState, STORAGE_KEYS, generateUUID, appendAuditLog } from '@/lib/storage/persistence';
 import { InstagramIcon, YouTubeIcon, TikTokIcon } from '@/components/shared/icons';
 import {
   LineChart,
@@ -37,37 +38,27 @@ import {
   Database,
 } from 'lucide-react';
 
-let nextInsightCounter = 1000;
-function generateInsightId(): string {
-  nextInsightCounter += 1;
-  return `ci-manual-${nextInsightCounter}`;
-}
-
 interface ChannelDetailViewProps {
   channel: Channel & { projectName?: string };
 }
 
 export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
   const [periodType, setPeriodType] = useState<'7d' | '30d'>('7d');
-  const [insights, setInsights] = useState<ChannelInsight[]>(INITIAL_CHANNEL_INSIGHTS);
+  const [insights, setInsights] = usePersistentState<ChannelInsight[]>(
+    STORAGE_KEYS.CHANNEL_INSIGHTS,
+    INITIAL_CHANNEL_INSIGHTS
+  );
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
 
   const platformMetrics = getPlatformMetrics(channel.platform);
-  const [formData, setFormData] = useState({
-    period_type: '7d' as '7d' | '30d',
-    period_start: '2026-10-12',
-    period_end: '2026-10-18',
-    metric_key: platformMetrics[0]?.key || '',
-    value: '',
-  });
+  const [periodStart, setPeriodStart] = useState('2026-10-12');
+  const [periodEnd, setPeriodEnd] = useState('2026-10-18');
+  const [batchValues, setBatchValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const { start, end } = getCurrentWeekRange();
-    setFormData((prev) => ({
-      ...prev,
-      period_start: start,
-      period_end: end,
-    }));
+    setPeriodStart(start);
+    setPeriodEnd(end);
   }, []);
 
   const getPlatformIcon = (platform: ChannelPlatform, className = 'w-5 h-5') => {
@@ -104,20 +95,58 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
     }
   };
 
-  const channelInsights = insights.filter(
-    (ci) => ci.channel_id === channel.id && ci.period_type === periodType
+  const channelInsights = useMemo(
+    () =>
+      insights
+        .filter((ci) => ci.channel_id === channel.id && ci.period_type === periodType)
+        .sort((a, b) => b.period_end.localeCompare(a.period_end)),
+    [insights, channel.id, periodType]
   );
 
-  const currentInsights = channelInsights.filter((ci) => ci.period_start === '2026-10-05');
-  const prevInsights = channelInsights.filter((ci) => ci.period_start === '2026-09-28');
+  // Dynamically determine the two most recent periods
+  const distinctPeriods = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const ci of channelInsights) {
+      if (!seen.has(ci.period_start)) {
+        seen.add(ci.period_start);
+        list.push(ci.period_start);
+      }
+    }
+    return list;
+  }, [channelInsights]);
 
-  const trendData = CHANNEL_TREND_SERIES[channel.id] || [
-    { date: 'Mgg 1', [platformMetrics[0]?.key || 'val']: 450 },
-    { date: 'Mgg 2', [platformMetrics[0]?.key || 'val']: 620 },
-    { date: 'Mgg 3', [platformMetrics[0]?.key || 'val']: 780 },
-    { date: 'Mgg 4', [platformMetrics[0]?.key || 'val']: 950 },
-    { date: 'Mgg 5', [platformMetrics[0]?.key || 'val']: 1180 },
-  ];
+  const latestStart = distinctPeriods[0] || null;
+  const prevStart = distinctPeriods[1] || null;
+
+  const currentInsights = latestStart
+    ? channelInsights.filter((ci) => ci.period_start === latestStart)
+    : [];
+  const prevInsights = prevStart
+    ? channelInsights.filter((ci) => ci.period_start === prevStart)
+    : [];
+
+  // Build trend chart from stored periods or fallback series
+  const trendData = useMemo(() => {
+    if (distinctPeriods.length >= 2) {
+      const chronological = [...distinctPeriods].reverse();
+      return chronological.map((ps) => {
+        const row: { date: string; [key: string]: number | string } = { date: ps };
+        channelInsights
+          .filter((ci) => ci.period_start === ps)
+          .forEach((ci) => {
+            row[ci.metric_key] = ci.value;
+          });
+        return row;
+      });
+    }
+    return (
+      CHANNEL_TREND_SERIES[channel.id] || [
+        { date: 'Mgg 1', [platformMetrics[0]?.key || 'val']: 0 },
+        { date: 'Mgg 2', [platformMetrics[0]?.key || 'val']: 0 },
+      ]
+    );
+  }, [distinctPeriods, channelInsights, channel.id, platformMetrics]);
 
   const availableChartKeys = Object.keys(trendData[0] || {}).filter((k) => k !== 'date');
   const [selectedChartMetric, setSelectedChartMetric] = useState<string>(
@@ -126,40 +155,63 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.metric_key || !formData.value) return;
+    const nowIso = new Date().toISOString();
+    const newEntries: ChannelInsight[] = [];
 
-    const newInsight: ChannelInsight = {
-      id: generateInsightId(),
-      channel_id: channel.id,
-      period_type: formData.period_type,
-      period_start: formData.period_start,
-      period_end: formData.period_end,
-      metric_key: formData.metric_key,
-      value: parseFloat(formData.value) || 0,
-      source: 'manual',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
-    setInsights([newInsight, ...insights]);
-    setIsManualModalOpen(false);
-    setFormData({
-      period_type: periodType,
-      period_start: getCurrentWeekRange().start,
-      period_end: getCurrentWeekRange().end,
-      metric_key: platformMetrics[0]?.key || '',
-      value: '',
+    platformMetrics.forEach((m) => {
+      const raw = batchValues[m.key];
+      if (raw !== undefined && raw.trim() !== '') {
+        const parsed = parseFloat(raw);
+        if (!Number.isNaN(parsed)) {
+          newEntries.push({
+            id: generateUUID(),
+            channel_id: channel.id,
+            period_type: periodType,
+            period_start: periodStart,
+            period_end: periodEnd,
+            metric_key: m.key,
+            value: parsed,
+            source: 'manual',
+            created_at: nowIso,
+            updated_at: nowIso,
+          });
+        }
+      }
     });
+
+    if (newEntries.length === 0) return;
+
+    setInsights((prev) => {
+      const filtered = prev.filter(
+        (item) =>
+          !(
+            item.channel_id === channel.id &&
+            item.period_type === periodType &&
+            item.period_start === periodStart &&
+            newEntries.some((ne) => ne.metric_key === item.metric_key)
+          )
+      );
+      return [...newEntries, ...filtered];
+    });
+
+    appendAuditLog(
+      'Tim Branding',
+      'Performa Kanal Digital',
+      'Input metrik manual',
+      `${channel.name}: ${newEntries.length} metrik (${periodStart} s/d ${periodEnd})`
+    );
+
+    setIsManualModalOpen(false);
+    setBatchValues({});
   };
 
   return (
     <AppShell>
       <div className="space-y-8 max-w-7xl mx-auto pb-12">
-        {/* Navigation Breadcrumb */}
         <div className="flex items-center gap-2 text-xs font-bold text-stone-gray">
           <Link href="/channels" className="hover:text-ink-black inline-flex items-center gap-1 min-h-9">
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Daftar Saluran</span>
+            <span>Performa Kanal Digital</span>
           </Link>
           <span>/</span>
           <span className="text-ink-black uppercase tracking-wider">{getPlatformLabel(channel.platform)}</span>
@@ -167,7 +219,6 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
           <span className="text-ink-black truncate">{channel.name}</span>
         </div>
 
-        {/* Header Banner */}
         <div className="card-clay p-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex items-start gap-4">
@@ -179,16 +230,10 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                   <h1 className="text-xl sm:text-2xl font-black text-ink-black tracking-tight">
                     {channel.name}
                   </h1>
-                  {channel.active ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-forest-emerald bg-forest-surface px-2.5 py-0.5 rounded-full border border-forest-emerald/30">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Aktif
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-bold text-stone-gray bg-warm-cream px-2.5 py-0.5 rounded-full border border-sand-border">
-                      Non-aktif
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-forest-emerald bg-forest-surface px-2.5 py-0.5 rounded-full border border-forest-emerald/30">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Aktif
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5 text-xs text-stone-gray">
                   {channel.handle && (
@@ -207,9 +252,9 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                       href={channel.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-violet-pulse hover:underline font-bold"
+                      className="inline-flex items-center gap-1 text-terracotta hover:underline font-bold"
                     >
-                      <span>Kunjungi URL Saluran</span>
+                      <span>Buka Akun / Tautan</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
@@ -217,7 +262,6 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
               </div>
             </div>
 
-            {/* Action Buttons & Period Toggle */}
             <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
               <div className="flex items-center p-1 bg-warm-cream border border-sand-border rounded-full">
                 <button
@@ -229,7 +273,7 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                       : 'text-stone-gray hover:text-ink-black'
                   }`}
                 >
-                  7 Hari (7d)
+                  Mingguan (7d)
                 </button>
                 <button
                   type="button"
@@ -240,35 +284,35 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                       : 'text-stone-gray hover:text-ink-black'
                   }`}
                 >
-                  30 Hari (30d)
+                  Bulanan (30d)
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsManualModalOpen(true)}
-                className="btn-pill-primary text-xs"
+                className="btn-pill-terracotta text-xs"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
-                <span>Input Metrik Manual</span>
+                <span>Update Performa</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* KPI Cards Grid (<= 6 cards per platform) */}
+        {/* KPI Cards Grid */}
         <div>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-extrabold text-ink-black tracking-tight">
-              Ringkasan Metrik {getPlatformLabel(channel.platform)} ({periodType === '7d' ? '7 Hari Terakhir' : '30 Hari Terakhir'})
+              Ringkasan Metrik {getPlatformLabel(channel.platform)} ({periodType === '7d' ? 'Mingguan 7h' : 'Bulanan 30h'})
             </h2>
-            <span className="text-xs text-stone-gray font-medium">
-              Dibandingkan periode sebelumnya
+            <span className="text-xs text-stone-gray font-medium metric-mono">
+              {latestStart ? `Periode terbaru: ${latestStart}` : 'Belum ada data tercatat'}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {platformMetrics.slice(0, 6).map((def: MetricDefinition) => {
+            {platformMetrics.map((def: MetricDefinition) => {
               const currentItem = currentInsights.find((ci) => ci.metric_key === def.key);
               const prevItem = prevInsights.find((ci) => ci.metric_key === def.key);
 
@@ -276,7 +320,6 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
               const prevVal = prevItem?.value ?? null;
 
               let deltaPct: number | null = null;
-
               if (prevVal !== null && prevVal !== 0) {
                 deltaPct = ((currVal - prevVal) / prevVal) * 100;
               } else if (prevVal === 0 && currVal > 0) {
@@ -284,10 +327,7 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
               }
 
               return (
-                <div
-                  key={def.key}
-                  className="card-clay p-4 flex flex-col justify-between"
-                >
+                <div key={def.key} className="card-clay p-4 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between gap-1 mb-1.5">
                       <span className="text-xs font-bold text-stone-gray uppercase tracking-wider truncate">
@@ -338,7 +378,7 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                         </span>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-stone-gray">Baru</span>
+                      <span className="text-[11px] text-stone-gray">Periode awal</span>
                     )}
                   </div>
                 </div>
@@ -355,7 +395,7 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                 Tren Performa Historis
               </h2>
               <p className="text-xs text-stone-gray mt-0.5">
-                Perkembangan performa dari waktu ke waktu per minggu operasi.
+                Perkembangan performa per periode pencatatan.
               </p>
             </div>
 
@@ -406,7 +446,7 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                         <div className="bg-paper-white p-3 border border-ink-black rounded-xl">
                           <p className="text-xs font-bold text-ink-black mb-1">Periode: {label}</p>
                           <div className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full bg-violet-pulse" />
+                            <span className="w-2.5 h-2.5 rounded-full bg-terracotta" />
                             <span className="text-xs text-stone-gray">
                               {def?.label || selectedChartMetric}:
                             </span>
@@ -423,26 +463,26 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                 <Line
                   type="monotone"
                   dataKey={selectedChartMetric}
-                  stroke="#2b4be0"
+                  stroke="#a03033"
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#2b4be0', stroke: '#ffffff', strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: '#000000', stroke: '#2b4be0', strokeWidth: 2 }}
+                  dot={{ r: 4, fill: '#a03033', stroke: '#ffffff', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: '#181715', stroke: '#a03033', strokeWidth: 2 }}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Historical Insights Data Table */}
+        {/* Historical Insights Table */}
         <div className="card-clay p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-extrabold text-ink-black tracking-tight flex items-center gap-2">
-                <Database className="w-4 h-4 text-violet-pulse" />
-                <span>Log Catatan Metrik Terdaftar</span>
+                <Database className="w-4 h-4 text-terracotta" />
+                <span>Riwayat Catatan Metrik</span>
               </h2>
               <p className="text-xs text-stone-gray mt-0.5">
-                Riwayat catatan hasil import dan entri manual saluran {channel.name}.
+                Log pencatatan performa saluran {channel.name}.
               </p>
             </div>
             <span className="text-xs font-bold metric-mono px-2.5 py-1 rounded-full bg-warm-cream border border-sand-border text-ink-black">
@@ -462,140 +502,118 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-sand-border/70">
-                {channelInsights.map((item) => {
-                  const def = platformMetrics.find((m) => m.key === item.metric_key);
-                  return (
-                    <tr key={item.id} className="hover:bg-warm-cream/40 transition-colors">
-                      <td className="py-2.5 px-3 font-medium text-ink-black whitespace-nowrap metric-mono">
-                        {item.period_start} s/d {item.period_end}
-                      </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold metric-mono bg-warm-cream border border-sand-border text-ink-black">
-                          {item.period_type}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3 font-semibold text-ink-black">
-                        {def?.label || item.metric_key}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-extrabold text-ink-black metric-mono">
-                        {formatMetricValue(item.value, def)}
-                      </td>
-                      <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            item.source === 'import'
-                              ? 'bg-warm-cream text-ink-black border-sand-border'
-                              : 'bg-ink-black text-paper-white border-ink-black'
-                          }`}
-                        >
-                          {item.source}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {channelInsights.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-stone-gray">
+                      Belum ada riwayat metrik pada periode {periodType}. Klik &quot;Update Performa&quot; untuk menambahkan.
+                    </td>
+                  </tr>
+                ) : (
+                  channelInsights.map((item) => {
+                    const def = platformMetrics.find((m) => m.key === item.metric_key);
+                    return (
+                      <tr key={item.id} className="hover:bg-warm-cream/40 transition-colors">
+                        <td className="py-2.5 px-3 font-medium text-ink-black whitespace-nowrap metric-mono">
+                          {item.period_start} s/d {item.period_end}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold metric-mono bg-warm-cream border border-sand-border text-ink-black">
+                            {item.period_type}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 font-semibold text-ink-black">
+                          {def?.label || item.metric_key}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-extrabold text-ink-black metric-mono">
+                          {formatMetricValue(item.value, def)}
+                        </td>
+                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              item.source === 'import'
+                                ? 'bg-warm-cream text-ink-black border-sand-border'
+                                : 'bg-ink-black text-paper-white border-ink-black'
+                            }`}
+                          >
+                            {item.source}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         </div>
 
-        {/* Manual Metric Entry Modal */}
+        {/* Batch Metric Update Modal */}
         <Modal
           open={isManualModalOpen}
           onClose={() => setIsManualModalOpen(false)}
-          title="Input Metrik Manual"
-          description={channel.name}
-          maxWidthClass="max-w-md"
+          title={`Update Performa: ${channel.name}`}
+          description="Isi seluruh metrik yang ingin dicatat sekaligus. Kolom kosong akan dilewati."
+          maxWidthClass="max-w-lg"
         >
           <form onSubmit={handleManualSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-ink-black uppercase tracking-wider mb-1.5">
-                Tipe Periode
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, period_type: '7d' })}
-                  className={`min-h-10 text-xs font-bold rounded-xl border text-center transition-colors ${
-                    formData.period_type === '7d'
-                      ? 'bg-ink-black text-paper-white border-ink-black'
-                      : 'bg-paper-white text-ink-black border-sand-border'
-                  }`}
-                >
-                  7 Hari (7d)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, period_type: '30d' })}
-                  className={`min-h-10 text-xs font-bold rounded-xl border text-center transition-colors ${
-                    formData.period_type === '30d'
-                      ? 'bg-ink-black text-paper-white border-ink-black'
-                      : 'bg-paper-white text-ink-black border-sand-border'
-                  }`}
-                >
-                  30 Hari (30d)
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2.5">
               <div>
                 <label className="block text-xs font-bold text-stone-gray uppercase tracking-wider mb-1">
-                  Tanggal Mulai
+                  Periode
+                </label>
+                <select
+                  value={periodType}
+                  onChange={(e) => setPeriodType(e.target.value as '7d' | '30d')}
+                  className="input-clay text-xs"
+                >
+                  <option value="7d">Mingguan (7d)</option>
+                  <option value="30d">Bulanan (30d)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-gray uppercase tracking-wider mb-1">
+                  Mulai
                 </label>
                 <input
                   type="date"
-                  value={formData.period_start}
-                  onChange={(e) => setFormData({ ...formData, period_start: e.target.value })}
+                  value={periodStart}
+                  onChange={(e) => setPeriodStart(e.target.value)}
                   required
                   className="input-clay text-xs"
                 />
               </div>
               <div>
                 <label className="block text-xs font-bold text-stone-gray uppercase tracking-wider mb-1">
-                  Tanggal Selesai
+                  Selesai
                 </label>
                 <input
                   type="date"
-                  value={formData.period_end}
-                  onChange={(e) => setFormData({ ...formData, period_end: e.target.value })}
+                  value={periodEnd}
+                  onChange={(e) => setPeriodEnd(e.target.value)}
                   required
                   className="input-clay text-xs"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-ink-black uppercase tracking-wider mb-1.5">
-                Pilih Metrik
-              </label>
-              <select
-                value={formData.metric_key}
-                onChange={(e) => setFormData({ ...formData, metric_key: e.target.value })}
-                required
-                className="input-clay text-xs"
-              >
-                {platformMetrics.map((m) => (
-                  <option key={m.key} value={m.key}>
-                    {m.label} ({m.shortLabel || m.key})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-ink-black uppercase tracking-wider mb-1.5">
-                Nilai Metrik
-              </label>
-              <input
-                type="number"
-                step="any"
-                value={formData.value}
-                onChange={(e) => setFormData({ ...formData, value: e.target.value })}
-                placeholder="Contoh: 18450"
-                required
-                className="input-clay text-xs metric-mono"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-sand-border">
+              {platformMetrics.map((m) => (
+                <div key={m.key}>
+                  <label className="block text-[11px] font-bold text-ink-black mb-1">
+                    {m.shortLabel || m.label}
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={batchValues[m.key] || ''}
+                    onChange={(e) =>
+                      setBatchValues((prev) => ({ ...prev, [m.key]: e.target.value }))
+                    }
+                    placeholder="Kosongkan jika tetap"
+                    className="input-clay text-xs metric-mono"
+                  />
+                </div>
+              ))}
             </div>
 
             <div className="pt-2 flex items-center justify-end gap-2">
@@ -606,11 +624,8 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
               >
                 Batal
               </button>
-              <button
-                type="submit"
-                className="btn-pill-primary text-xs"
-              >
-                Simpan Metrik
+              <button type="submit" className="btn-pill-terracotta text-xs">
+                Simpan Semua Metrik
               </button>
             </div>
           </form>
@@ -619,4 +634,3 @@ export function ChannelDetailView({ channel }: ChannelDetailViewProps) {
     </AppShell>
   );
 }
-

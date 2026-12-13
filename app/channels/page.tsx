@@ -1,11 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/layout/app-shell';
 import { PageHeader } from '@/components/ui/page-header';
+import { Modal } from '@/components/ui/modal';
 import { INITIAL_CHANNELS, INITIAL_CHANNEL_INSIGHTS } from '@/lib/data/seed-channels';
-import { ChannelPlatform, ChannelKind, Channel } from '@/lib/types/database';
+import { ChannelPlatform, ChannelKind, Channel, ChannelInsight } from '@/lib/types/database';
+import { getPlatformMetrics } from '@/lib/config/metrics';
+import { getCurrentWeekRange } from '@/lib/utils/date-utils';
+import { usePersistentState, STORAGE_KEYS, generateUUID, appendAuditLog } from '@/lib/storage/persistence';
 import { InstagramIcon, YouTubeIcon, TikTokIcon } from '@/components/shared/icons';
 import {
   Globe,
@@ -18,14 +22,96 @@ import {
   CheckCircle2,
   LayoutGrid,
   Table2,
+  PlusCircle,
 } from 'lucide-react';
 
 export default function ChannelsPage() {
   const [platformFilter, setPlatformFilter] = useState<'all' | ChannelPlatform>('all');
   const [kindFilter, setKindFilter] = useState<'all' | ChannelKind>('all');
   const [viewMode, setViewMode] = useState<'grouped' | 'table'>('grouped');
+  const [insights, setInsights] = usePersistentState<ChannelInsight[]>(
+    STORAGE_KEYS.CHANNEL_INSIGHTS,
+    INITIAL_CHANNEL_INSIGHTS
+  );
+
+  // Quick update modal state
+  const [isQuickModalOpen, setIsQuickModalOpen] = useState(false);
+  const [quickChannelId, setQuickChannelId] = useState<string>(INITIAL_CHANNELS[0].id);
+  const [quickPeriodType, setQuickPeriodType] = useState<'7d' | '30d'>('7d');
+  const [quickPeriodStart, setQuickPeriodStart] = useState('2026-10-12');
+  const [quickPeriodEnd, setQuickPeriodEnd] = useState('2026-10-18');
+  const [quickValues, setQuickValues] = useState<Record<string, string>>({});
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const { start, end } = getCurrentWeekRange();
+    setQuickPeriodStart(start);
+    setQuickPeriodEnd(end);
+  }, []);
 
   const channels = INITIAL_CHANNELS;
+  const selectedQuickChannel = channels.find((c) => c.id === quickChannelId) || channels[0];
+  const quickPlatformMetrics = getPlatformMetrics(selectedQuickChannel.platform);
+
+  const openQuickUpdate = (channelId?: string) => {
+    const targetId = channelId || INITIAL_CHANNELS[0].id;
+    setQuickChannelId(targetId);
+    setQuickValues({});
+    setIsQuickModalOpen(true);
+  };
+
+  const handleQuickSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const nowIso = new Date().toISOString();
+    const newEntries: ChannelInsight[] = [];
+
+    quickPlatformMetrics.forEach((metric) => {
+      const raw = quickValues[metric.key];
+      if (raw !== undefined && raw.trim() !== '') {
+        const parsed = parseFloat(raw);
+        if (!Number.isNaN(parsed)) {
+          newEntries.push({
+            id: generateUUID(),
+            channel_id: quickChannelId,
+            period_type: quickPeriodType,
+            period_start: quickPeriodStart,
+            period_end: quickPeriodEnd,
+            metric_key: metric.key,
+            value: parsed,
+            source: 'manual',
+            created_at: nowIso,
+            updated_at: nowIso,
+          });
+        }
+      }
+    });
+
+    if (newEntries.length === 0) return;
+
+    setInsights((prev) => {
+      const filtered = prev.filter(
+        (item) =>
+          !(
+            item.channel_id === quickChannelId &&
+            item.period_type === quickPeriodType &&
+            item.period_start === quickPeriodStart &&
+            newEntries.some((ne) => ne.metric_key === item.metric_key)
+          )
+      );
+      return [...newEntries, ...filtered];
+    });
+
+    appendAuditLog(
+      'Tim Branding',
+      'Performa Kanal Digital',
+      'Update metrik',
+      `${selectedQuickChannel.name} (${selectedQuickChannel.handle || ''}): ${newEntries.length} metrik (${quickPeriodType})`
+    );
+    setToastMsg(`Performa ${selectedQuickChannel.name} berhasil diperbarui (${newEntries.length} metrik).`);
+    setTimeout(() => setToastMsg(null), 4000);
+    setIsQuickModalOpen(false);
+    setQuickValues({});
+  };
 
   const filteredChannels = channels.filter((c) => {
     if (platformFilter !== 'all' && c.platform !== platformFilter) return false;
@@ -85,39 +171,47 @@ export default function ChannelsPage() {
   };
 
   const getChannelQuickMetric = (channelId: string, platform: ChannelPlatform) => {
-    const channelInsights = INITIAL_CHANNEL_INSIGHTS.filter(
-      (ci) => ci.channel_id === channelId && ci.period_type === '7d' && ci.period_start === '2026-10-05'
-    );
-    if (channelInsights.length === 0) return null;
+    const matching = insights
+      .filter((ci) => ci.channel_id === channelId)
+      .sort((a, b) => b.period_end.localeCompare(a.period_end));
+
+    if (matching.length === 0) return null;
+    const latestEnd = matching[0].period_end;
+    const latestPeriod = matching.filter((ci) => ci.period_end === latestEnd);
+    const periodLabel = latestPeriod[0]?.period_type === '30d' ? '30h' : '7h';
 
     if (platform === 'instagram') {
-      const reach = channelInsights.find((ci) => ci.metric_key === 'reach');
-      if (reach) return { label: 'Reach 7h', value: reach.value.toLocaleString('id-ID') };
+      const reach = latestPeriod.find((ci) => ci.metric_key === 'reach');
+      const followers = latestPeriod.find((ci) => ci.metric_key === 'followers');
+      if (reach) return { label: `Reach ${periodLabel}`, value: reach.value.toLocaleString('id-ID'), updated: latestEnd };
+      if (followers) return { label: 'Followers', value: followers.value.toLocaleString('id-ID'), updated: latestEnd };
     } else if (platform === 'website') {
-      const sessions = channelInsights.find((ci) => ci.metric_key === 'sessions');
-      if (sessions) return { label: 'Sesi 7h', value: sessions.value.toLocaleString('id-ID') };
+      const sessions = latestPeriod.find((ci) => ci.metric_key === 'sessions');
+      if (sessions) return { label: `Sesi ${periodLabel}`, value: sessions.value.toLocaleString('id-ID'), updated: latestEnd };
     } else if (platform === 'google_maps') {
-      const views = channelInsights.find((ci) => ci.metric_key === 'profile_views');
-      if (views) return { label: 'Views 7h', value: views.value.toLocaleString('id-ID') };
+      const views = latestPeriod.find((ci) => ci.metric_key === 'profile_views');
+      if (views) return { label: `Views ${periodLabel}`, value: views.value.toLocaleString('id-ID'), updated: latestEnd };
     } else if (platform === 'tiktok') {
-      const views = channelInsights.find((ci) => ci.metric_key === 'video_views');
-      if (views) return { label: 'Video Views 7h', value: views.value.toLocaleString('id-ID') };
+      const views = latestPeriod.find((ci) => ci.metric_key === 'video_views');
+      if (views) return { label: `Views ${periodLabel}`, value: views.value.toLocaleString('id-ID'), updated: latestEnd };
     } else if (platform === 'youtube') {
-      const views = channelInsights.find((ci) => ci.metric_key === 'views');
-      if (views) return { label: 'Views 7h', value: views.value.toLocaleString('id-ID') };
+      const views = latestPeriod.find((ci) => ci.metric_key === 'views');
+      if (views) return { label: `Views ${periodLabel}`, value: views.value.toLocaleString('id-ID'), updated: latestEnd };
     }
-    return null;
+    const fallback = latestPeriod[0];
+    return fallback
+      ? { label: `${fallback.metric_key} ${periodLabel}`, value: fallback.value.toLocaleString('id-ID'), updated: latestEnd }
+      : null;
   };
 
   const countsByPlatform: Record<ChannelPlatform, number> = {
     instagram: channels.filter((c) => c.platform === 'instagram').length,
+    tiktok: channels.filter((c) => c.platform === 'tiktok').length,
+    youtube: channels.filter((c) => c.platform === 'youtube').length,
     website: channels.filter((c) => c.platform === 'website').length,
     google_maps: channels.filter((c) => c.platform === 'google_maps').length,
-    youtube: channels.filter((c) => c.platform === 'youtube').length,
-    tiktok: channels.filter((c) => c.platform === 'tiktok').length,
   };
 
-  // Group filtered channels so no single grid exceeds 6 cards (R-06)
   const channelGroups: {
     id: string;
     title: string;
@@ -125,34 +219,45 @@ export default function ChannelsPage() {
     items: (Channel & { projectName?: string })[];
   }[] = [
     {
-      id: 'corporate-unit',
-      title: 'Korporat & Unit Bisnis',
-      subtitle: 'Saluran resmi PT Sedaya Property dan unit bisnis Kos Eksklusif.',
-      items: filteredChannels.filter((c) => c.kind === 'corporate' || c.kind === 'business_unit').slice(0, 6),
+      id: 'instagram-all',
+      title: 'Instagram Corporate & Seluruh Proyek',
+      subtitle: 'Sedaya Property (@property_sedaya), 6 akun perumahan, dan CozyKOS by Sedaya (@cozykos_sedaya).',
+      items: filteredChannels.filter((c) => c.platform === 'instagram'),
     },
     {
-      id: 'project-ig',
-      title: 'Proyek Perumahan Subsidi (Instagram & Web)',
-      subtitle: 'Saluran digital proyek perumahan aktif dan upcoming.',
-      items: filteredChannels.filter((c) => c.kind === 'project' && c.platform !== 'google_maps').slice(0, 6),
+      id: 'tiktok-yt-web',
+      title: 'TikTok, YouTube & Website Resmi',
+      subtitle: '@sedayaproperty, @cozykosbysedaya, YouTube @property_sedaya, sedayagroup.id, dan cozykos.sedayagroup.id.',
+      items: filteredChannels.filter(
+        (c) => c.platform === 'tiktok' || c.platform === 'youtube' || c.platform === 'website'
+      ),
     },
     {
       id: 'maps-presence',
-      title: 'Google Business Profile & Titik Lokasi',
-      subtitle: 'Kantor operasional, marketing gallery, dan titik peta proyek.',
-      items: filteredChannels
-        .filter((c) => c.platform === 'google_maps' || c.kind === 'office' || c.kind === 'gallery')
-        .slice(0, 6),
+      title: 'Google My Business / Google Maps (All Project)',
+      subtitle: 'Kantor pusat, marketing gallery, serta seluruh pin lokasi proyek perumahan dan CozyKOS.',
+      items: filteredChannels.filter((c) => c.platform === 'google_maps'),
     },
   ].filter((g) => g.items.length > 0);
 
   return (
     <AppShell>
       <div className="space-y-8 max-w-7xl mx-auto pb-12">
+        {toastMsg && (
+          <aside
+            role="status"
+            aria-live="polite"
+            className="p-3.5 rounded-xl bg-forest-surface border border-forest-border text-xs font-semibold text-ink-black flex items-center gap-2.5"
+          >
+            <CheckCircle2 className="w-4 h-4 text-forest shrink-0" />
+            <span>{toastMsg}</span>
+          </aside>
+        )}
+
         <PageHeader
-          eyebrow={`Registry Saluran • ${channels.length} Saluran Terdaftar`}
-          title="Saluran & Insights Digital"
-          description="Monitoring performa media sosial, web portal, YouTube, TikTok, dan Google Business Profile Sedaya Property."
+          eyebrow={`Monitoring Kanal Digital • ${channels.length} Akun & Properti Aktif`}
+          title="Performa Kanal Digital Sedaya"
+          description="Pantau dan perbarui performa harian atau mingguan Instagram, TikTok, YouTube, Website, dan Google Maps seluruh proyek Sedaya Property."
           actions={
             <>
               <div className="inline-flex items-center p-1 bg-warm-cream border border-sand-border rounded-full">
@@ -166,7 +271,7 @@ export default function ChannelsPage() {
                   }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>Grup Saluran</span>
+                  <span>Grup Kanal</span>
                 </button>
                 <button
                   type="button"
@@ -178,18 +283,22 @@ export default function ChannelsPage() {
                   }`}
                 >
                   <Table2 className="w-3.5 h-3.5" />
-                  <span>Tabel Master ({filteredChannels.length})</span>
+                  <span>Tabel Semua ({filteredChannels.length})</span>
                 </button>
               </div>
-              <Link href="/import" className="btn-pill-ghost text-xs">
-                <TrendingUp className="w-3.5 h-3.5 text-violet-pulse" />
-                <span>Import Metrik</span>
-              </Link>
+              <button
+                type="button"
+                onClick={() => openQuickUpdate()}
+                className="btn-pill-terracotta text-xs"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Update Performa</span>
+              </button>
             </>
           }
         />
 
-        {/* Platform Filter Ledger Bar */}
+        {/* Platform Filter Bar */}
         <div className="card-cream p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -205,7 +314,7 @@ export default function ChannelsPage() {
               <span className="metric-mono text-[11px] opacity-80">({channels.length})</span>
             </button>
 
-            {(['instagram', 'website', 'google_maps', 'youtube', 'tiktok'] as ChannelPlatform[]).map((plt) => {
+            {(['instagram', 'tiktok', 'youtube', 'website', 'google_maps'] as ChannelPlatform[]).map((plt) => {
               const isSelected = platformFilter === plt;
               return (
                 <button
@@ -239,14 +348,14 @@ export default function ChannelsPage() {
               <option value="all">Semua Kategori</option>
               <option value="corporate">Korporat</option>
               <option value="project">Proyek Perumahan</option>
-              <option value="business_unit">Unit Bisnis (Kos)</option>
+              <option value="business_unit">Unit Bisnis (CozyKOS)</option>
               <option value="office">Kantor Operasional</option>
               <option value="gallery">Marketing Gallery</option>
             </select>
           </div>
         </div>
 
-        {/* Grouped Cards View (<= 6 cards per grid section) */}
+        {/* Grouped Cards View */}
         {viewMode === 'grouped' ? (
           <div className="space-y-8">
             {channelGroups.map((group) => (
@@ -257,7 +366,7 @@ export default function ChannelsPage() {
                     <p className="text-xs text-stone-gray mt-0.5">{group.subtitle}</p>
                   </div>
                   <span className="text-xs font-bold metric-mono text-stone-gray">
-                    Menampilkan {group.items.length} saluran
+                    {group.items.length} kanal aktif
                   </span>
                 </div>
 
@@ -289,16 +398,13 @@ export default function ChannelsPage() {
                               </div>
                             </div>
 
-                            {channel.active ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-forest-emerald bg-forest-surface px-2.5 py-0.5 rounded-full border border-forest-emerald/30 shrink-0">
-                                <CheckCircle2 className="w-3 h-3" />
-                                Aktif
-                              </span>
-                            ) : (
-                              <span className="text-[11px] font-bold text-stone-gray bg-warm-cream px-2.5 py-0.5 rounded-full border border-sand-border shrink-0">
-                                Non-aktif
-                              </span>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => openQuickUpdate(channel.id)}
+                              className="text-[11px] font-bold text-terracotta bg-terracotta-surface px-2.5 py-1 rounded-full border border-terracotta-border hover:bg-terracotta hover:text-paper-white transition-colors shrink-0"
+                            >
+                              + Update
+                            </button>
                           </div>
 
                           <div className="mb-3">
@@ -317,15 +423,31 @@ export default function ChannelsPage() {
                             </div>
                           )}
 
-                          {quickMetric && (
+                          {quickMetric ? (
                             <div className="mb-3 p-2.5 rounded-xl bg-warm-cream border border-sand-border flex items-center justify-between">
-                              <div className="flex items-center gap-1.5">
-                                <TrendingUp className="w-3.5 h-3.5 text-violet-pulse" />
-                                <span className="text-xs text-stone-gray font-semibold">{quickMetric.label}</span>
+                              <div>
+                                <div className="flex items-center gap-1.5">
+                                  <TrendingUp className="w-3.5 h-3.5 text-terracotta" />
+                                  <span className="text-xs text-stone-gray font-semibold">{quickMetric.label}</span>
+                                </div>
+                                <span className="text-[10px] text-ash-gray metric-mono block mt-0.5">
+                                  Update: {quickMetric.updated}
+                                </span>
                               </div>
                               <span className="text-sm font-black text-ink-black metric-mono">
                                 {quickMetric.value}
                               </span>
+                            </div>
+                          ) : (
+                            <div className="mb-3 p-2.5 rounded-xl bg-warm-cream/60 border border-dashed border-sand-border flex items-center justify-between text-xs text-ash-gray">
+                              <span>Belum ada catatan angka</span>
+                              <button
+                                type="button"
+                                onClick={() => openQuickUpdate(channel.id)}
+                                className="font-bold text-ink-black hover:text-terracotta"
+                              >
+                                Isi sekarang
+                              </button>
                             </div>
                           )}
                         </div>
@@ -338,7 +460,7 @@ export default function ChannelsPage() {
                               rel="noopener noreferrer"
                               className="text-xs font-bold text-stone-gray hover:text-ink-black inline-flex items-center gap-1 px-3 min-h-9 rounded-full hover:bg-warm-cream transition-colors"
                             >
-                              <span>Buka URL</span>
+                              <span>Buka Akun</span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           ) : (
@@ -349,7 +471,7 @@ export default function ChannelsPage() {
                             href={`/channels/${channel.id}`}
                             className="inline-flex items-center gap-1 px-3.5 min-h-9 text-xs font-bold text-paper-white bg-ink-black rounded-full hover:bg-charcoal transition-colors"
                           >
-                            <span>Lihat Insights</span>
+                            <span>Detail Metrik</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </Link>
                         </div>
@@ -359,37 +481,16 @@ export default function ChannelsPage() {
                 </div>
               </section>
             ))}
-
-            {/* Prompt to view full 19-channel table */}
-            <div className="card-cream p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-ink-black">
-                  Ingin melihat seluruh {filteredChannels.length} saluran sekaligus dalam satu daftar?
-                </p>
-                <p className="text-xs text-stone-gray">
-                  Gunakan tampilan Tabel Master untuk membandingkan status dan metrik seluruh saluran.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className="btn-pill-ghost text-xs self-start sm:self-auto"
-              >
-                <Table2 className="w-3.5 h-3.5" />
-                <span>Buka Tabel Master ({filteredChannels.length} Saluran)</span>
-              </button>
-            </div>
           </div>
         ) : (
-          /* Full 19-Channel Master Registry Table */
           <div className="card-clay overflow-hidden">
             <div className="p-5 border-b border-sand-border flex items-center justify-between">
               <div>
                 <h2 className="text-base font-extrabold text-ink-black tracking-tight">
-                  Tabel Master Saluran Digital ({filteredChannels.length} Saluran)
+                  Tabel Master Kanal Digital ({filteredChannels.length} Kanal)
                 </h2>
                 <p className="text-xs text-stone-gray mt-0.5">
-                  Daftar lengkap seluruh saluran resmi korporat, proyek perumahan, dan Google Business Profile.
+                  Daftar lengkap seluruh akun resmi korporat, proyek perumahan, CozyKOS, website, dan Google Maps.
                 </p>
               </div>
             </div>
@@ -398,12 +499,11 @@ export default function ChannelsPage() {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-sand-border bg-warm-cream text-stone-gray uppercase tracking-wider">
-                    <th className="py-3 px-4 font-bold">Nama Saluran</th>
+                    <th className="py-3 px-4 font-bold">Nama Kanal</th>
                     <th className="py-3 px-4 font-bold">Platform</th>
                     <th className="py-3 px-4 font-bold">Kategori</th>
-                    <th className="py-3 px-4 font-bold">Handle / URL</th>
-                    <th className="py-3 px-4 font-bold text-right">Metrik 7h</th>
-                    <th className="py-3 px-4 font-bold text-center">Status</th>
+                    <th className="py-3 px-4 font-bold">Handle / Domain</th>
+                    <th className="py-3 px-4 font-bold text-right">Metrik Terkini</th>
                     <th className="py-3 px-4 font-bold text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -436,25 +536,21 @@ export default function ChannelsPage() {
                           {channel.handle || channel.url}
                         </td>
                         <td className="py-3 px-4 text-right metric-mono font-bold text-ink-black">
-                          {quickMetric ? `${quickMetric.value} (${quickMetric.label})` : '-'}
+                          {quickMetric ? `${quickMetric.value} (${quickMetric.label})` : 'Belum diisi'}
                         </td>
-                        <td className="py-3 px-4 text-center">
-                          {channel.active ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-forest-emerald bg-forest-surface px-2 py-0.5 rounded-full border border-forest-emerald/30">
-                              Aktif
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-bold text-stone-gray bg-warm-cream px-2 py-0.5 rounded-full border border-sand-border">
-                              Non-aktif
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => openQuickUpdate(channel.id)}
+                            className="inline-flex items-center gap-1 px-2.5 min-h-8 text-xs font-bold text-terracotta bg-terracotta-surface border border-terracotta-border rounded-full hover:bg-terracotta hover:text-paper-white transition-colors"
+                          >
+                            Update
+                          </button>
                           <Link
                             href={`/channels/${channel.id}`}
                             className="inline-flex items-center gap-1 px-3 min-h-8 text-xs font-bold text-ink-black bg-warm-cream border border-sand-border rounded-full hover:border-ink-black transition-colors"
                           >
-                            <span>Insights</span>
+                            <span>Detail</span>
                             <ChevronRight className="w-3 h-3" />
                           </Link>
                         </td>
@@ -466,8 +562,116 @@ export default function ChannelsPage() {
             </div>
           </div>
         )}
+
+        {/* Quick Batch Metric Update Modal */}
+        <Modal
+          open={isQuickModalOpen}
+          onClose={() => setIsQuickModalOpen(false)}
+          title="Update Performa Kanal Digital"
+          description="Isi metrik yang ingin diperbarui untuk periode berjalan. Kolom kosong akan dilewati."
+          maxWidthClass="max-w-lg"
+        >
+          <form onSubmit={handleQuickSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-ink-black uppercase tracking-wider mb-1.5">
+                Pilih Kanal
+              </label>
+              <select
+                value={quickChannelId}
+                onChange={(e) => {
+                  setQuickChannelId(e.target.value);
+                  setQuickValues({});
+                }}
+                className="input-clay text-xs"
+              >
+                {channels.map((ch) => (
+                  <option key={ch.id} value={ch.id}>
+                    [{getPlatformLabel(ch.platform)}] {ch.name} ({ch.handle || ch.url})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <div>
+                <label className="block text-xs font-bold text-stone-gray uppercase tracking-wider mb-1">
+                  Periode
+                </label>
+                <select
+                  value={quickPeriodType}
+                  onChange={(e) => setQuickPeriodType(e.target.value as '7d' | '30d')}
+                  className="input-clay text-xs"
+                >
+                  <option value="7d">Mingguan (7d)</option>
+                  <option value="30d">Bulanan (30d)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-gray uppercase tracking-wider mb-1">
+                  Mulai
+                </label>
+                <input
+                  type="date"
+                  value={quickPeriodStart}
+                  onChange={(e) => setQuickPeriodStart(e.target.value)}
+                  required
+                  className="input-clay text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-stone-gray uppercase tracking-wider mb-1">
+                  Selesai
+                </label>
+                <input
+                  type="date"
+                  value={quickPeriodEnd}
+                  onChange={(e) => setQuickPeriodEnd(e.target.value)}
+                  required
+                  className="input-clay text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-sand-border pt-3 space-y-2.5 max-h-64 overflow-y-auto pr-1">
+              <p className="text-xs font-bold text-ink-black">
+                Metrik {getPlatformLabel(selectedQuickChannel.platform)}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {quickPlatformMetrics.map((m) => (
+                  <div key={m.key}>
+                    <label className="block text-[11px] font-semibold text-stone-gray mb-1">
+                      {m.shortLabel || m.label}
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={quickValues[m.key] || ''}
+                      onChange={(e) =>
+                        setQuickValues((prev) => ({ ...prev, [m.key]: e.target.value }))
+                      }
+                      placeholder="0"
+                      className="input-clay text-xs metric-mono"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsQuickModalOpen(false)}
+                className="btn-pill-ghost text-xs"
+              >
+                Batal
+              </button>
+              <button type="submit" className="btn-pill-terracotta text-xs">
+                Simpan Performa
+              </button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </AppShell>
   );
 }
-
