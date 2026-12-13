@@ -36,7 +36,7 @@ export function PageHeader({
             {meta}
           </div>
         )}
-        <h1 className="text-2xl sm:text-[28px] font-semibold text-ink-black tracking-tight leading-[1.15]">
+        <h1 className="font-display text-2xl sm:text-[30px] font-bold text-ink-black tracking-tight leading-[1.15]">
           {title}
         </h1>
         {description && (

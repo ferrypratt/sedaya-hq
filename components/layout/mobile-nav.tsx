@@ -88,7 +88,7 @@ export function MobileNav() {
             <SedayaLogo className="w-full h-full" />
           </div>
           <div>
-            <span className="font-semibold text-sm tracking-tight text-ink-black block leading-none">
+            <span className="font-display font-bold text-[15px] tracking-tight text-ink-black block leading-none">
               Sedaya HQ
             </span>
             <span className="text-xs text-ash-gray block mt-0.5 leading-none">

@@ -237,7 +237,7 @@ export function Sidebar() {
                   <SedayaLogo className="w-full h-full" />
                 </div>
                 <div className="min-w-0">
-                  <span className="font-semibold text-sm tracking-tight block text-ink-black leading-none truncate">
+                  <span className="font-display font-bold text-[15px] tracking-tight block text-ink-black leading-none truncate">
                     Sedaya HQ
                   </span>
                   <span className="text-xs text-ash-gray block mt-1 leading-none truncate">

@@ -44,8 +44,8 @@
   --color-ember-surface: #fef6ee;
   --color-ember-border: #f2cfa8;
 
-  /* Typography Stacks */
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Typography Stacks (Opsi 1: National Park + Plus Jakarta Sans + IBM Plex Mono) */
+  --font-display: "National Park", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -142,28 +142,30 @@ body {
   outline-offset: 2px;
 }
 
-/* Editorial & Architectural Headings (Weights 500-600, Calm Hierarchy) */
-h1, .h1 {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  font-weight: 600;
-  text-wrap: balance;
-}
+/* Editorial & Architectural Headings (National Park Pairing) */
+@layer base {
+  h1, .h1 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    font-weight: 700;
+    text-wrap: balance;
+  }
 
-h2, .h2 {
-  font-family: var(--font-display);
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  font-weight: 600;
-  text-wrap: balance;
-}
+  h2, .h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    font-weight: 700;
+    text-wrap: balance;
+  }
 
-h3, .h3 {
-  font-family: var(--font-display);
-  letter-spacing: 0;
-  line-height: 1.3;
-  font-weight: 500;
+  h3, .h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.005em;
+    line-height: 1.3;
+    font-weight: 600;
+  }
 }
 
 p {

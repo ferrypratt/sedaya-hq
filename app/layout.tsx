@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Sedaya Property | Operations HQ',
+  title: 'Sedaya Property | Branding & Marketing HQ',
   description:
-    'Portal Operasional Divisi Branding, Marketing, dan Riset PT Sedaya Property',
+    'Portal Operasional Harian Divisi Branding & Marketing PT Sedaya Property',
 };
 
 export default function RootLayout({
@@ -24,7 +24,7 @@ export default function RootLayout({
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=National+Park:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         />
       </head>
       <body className="min-h-dvh isolate flex flex-col bg-warm-canvas text-ink-black font-sans selection:bg-terracotta selection:text-paper-white">
